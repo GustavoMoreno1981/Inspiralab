@@ -13,6 +13,11 @@ import {
   WorkshopsAssistant,
   type WorkshopAssistantDraft,
 } from "@/components/admin/WorkshopsAssistant";
+import {
+  WorkshopSurveyButtons,
+  WorkshopSurveyEditor,
+} from "@/components/admin/WorkshopSurveyPanel";
+import type { WorkshopSurvey } from "@/lib/surveys/types";
 import type { Dictionary, Locale, SiteContent } from "@/lib/i18n/dictionaries";
 import { createWorkshopId } from "@/lib/media/youtube";
 import { workshopCoachesLabel } from "@/lib/content/workshop-coaches";
@@ -282,6 +287,9 @@ export function WorkshopsBoard() {
   } | null>(null);
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
   const [leaveLogout, setLeaveLogout] = useState(false);
+  const [surveys, setSurveys] = useState<Record<string, WorkshopSurvey>>({});
+  const [editingSurveyId, setEditingSurveyId] = useState<string | null>(null);
+  const [surveyBusyId, setSurveyBusyId] = useState<string | null>(null);
   const { isDirty, markSaved } = useUnsavedChanges(content);
   const leaveDialogOpen = leaveTarget !== null || leaveLogout;
 
@@ -289,6 +297,21 @@ export function WorkshopsBoard() {
     void fetch("/api/content", { cache: "no-store" })
       .then((res) => res.json())
       .then((data: SiteContent) => setContent(data))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    void fetch("/api/surveys", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as { surveys?: WorkshopSurvey[] };
+      })
+      .then((data) => {
+        if (!data?.surveys) return;
+        const next: Record<string, WorkshopSurvey> = {};
+        for (const survey of data.surveys) next[survey.workshopId] = survey;
+        setSurveys(next);
+      })
       .catch(() => {});
   }, []);
 
@@ -426,8 +449,52 @@ export function WorkshopsBoard() {
     }
   }
 
+  async function ensureSurvey(workshopId: string, title: string) {
+    setSurveyBusyId(workshopId);
+    const res = await fetch("/api/surveys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workshopId, title }),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      survey?: WorkshopSurvey;
+      error?: string;
+    } | null;
+    setSurveyBusyId(null);
+    if (!res.ok || !data?.survey) {
+      toast.error(data?.error || t.common.errorSave);
+      return null;
+    }
+    setSurveys((prev) => ({ ...prev, [workshopId]: data.survey as WorkshopSurvey }));
+    setEditingSurveyId(workshopId);
+    setExpandedIds((prev) => new Set(prev).add(workshopId));
+    return data.survey;
+  }
+
+  async function removeSurvey(workshopId: string) {
+    if (!window.confirm(t.workshops.surveyDeleteConfirm)) return;
+    setSurveyBusyId(workshopId);
+    const res = await fetch(`/api/surveys/${encodeURIComponent(workshopId)}`, {
+      method: "DELETE",
+    });
+    setSurveyBusyId(null);
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      toast.error(data?.error || t.common.errorSave);
+      return;
+    }
+    setSurveys((prev) => {
+      const next = { ...prev };
+      delete next[workshopId];
+      return next;
+    });
+    setEditingSurveyId((current) => (current === workshopId ? null : current));
+    toast.success(t.workshops.surveyDeleted);
+  }
+
   function addWorkshop(catIndex: number) {
     const id = createWorkshopId();
+    const title = locale === "es" ? "Nuevo taller" : "New workshop";
     setContent((prev) =>
       prev
         ? updateBothLocales(prev, (dict, lang) => {
@@ -448,6 +515,9 @@ export function WorkshopsBoard() {
         : prev,
     );
     setExpandedIds((prev) => new Set(prev).add(id));
+    void ensureSurvey(id, title).then((survey) => {
+      if (survey) toast.success(t.workshops.surveyCreated);
+    });
   }
 
   function handleAssistantCreate(draft: WorkshopAssistantDraft) {
@@ -492,6 +562,9 @@ export function WorkshopsBoard() {
     setExpandedIds((prev) => new Set(prev).add(id));
     closeAssistant();
     toast.success(t.workshops.created);
+    void ensureSurvey(id, draft.titleEs).then((survey) => {
+      if (survey) toast.success(t.workshops.surveyCreated);
+    });
     return true;
   }
 
@@ -576,6 +649,14 @@ export function WorkshopsBoard() {
           })
         : prev,
     );
+    if (surveys[workshopId]) {
+      void fetch(`/api/surveys/${encodeURIComponent(workshopId)}`, { method: "DELETE" });
+      setSurveys((prev) => {
+        const next = { ...prev };
+        delete next[workshopId];
+        return next;
+      });
+    }
   }
 
   function patchShared(
@@ -1111,6 +1192,21 @@ export function WorkshopsBoard() {
                           >
                             {t.workshops.export}
                           </button>
+                          <WorkshopSurveyButtons
+                            survey={surveys[workshop.id] || null}
+                            workshopTitle={workshop.title}
+                            busy={surveyBusyId === workshop.id}
+                            onEdit={() => {
+                              setExpandedIds((prev) => new Set(prev).add(workshop.id));
+                              setEditingSurveyId(workshop.id);
+                            }}
+                            onCreate={() => {
+                              void ensureSurvey(workshop.id, workshop.title).then((survey) => {
+                                if (survey) toast.success(t.workshops.surveyCreated);
+                              });
+                            }}
+                            onDelete={() => void removeSurvey(workshop.id)}
+                          />
                           <button
                             type="button"
                             onClick={() => removeWorkshop(activeFlower, workshop.id)}
@@ -1162,6 +1258,20 @@ export function WorkshopsBoard() {
                               }
                             />
                           </div>
+
+                          {surveys[workshop.id] ? (
+                            <WorkshopSurveyEditor
+                              survey={surveys[workshop.id]}
+                              workshopTitle={workshop.title}
+                              editing={editingSurveyId === workshop.id}
+                              onClose={() => setEditingSurveyId(null)}
+                              onSaved={(survey) => {
+                                setSurveys((prev) => ({ ...prev, [workshop.id]: survey }));
+                                setEditingSurveyId(null);
+                                toast.success(t.workshops.surveySaved);
+                              }}
+                            />
+                          ) : null}
 
                           <div className="grid gap-4 md:grid-cols-3">
                             <Field
