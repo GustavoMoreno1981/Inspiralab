@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import {
   PHONE_COUNTRY_CODES,
   createId,
@@ -2348,14 +2349,14 @@ export function TasksBoard() {
                           <article
                             id={`activity-${activity.id}`}
                             key={activity.id}
-                            className="border border-[color:var(--line)] bg-white"
+                            className="min-w-0 max-w-full overflow-hidden border border-[color:var(--line)] bg-white"
                           >
-                            <div className="p-4 md:p-5">
-                              <div className="flex flex-col gap-3">
-                                <div className="flex items-center gap-2">
+                            <div className="min-w-0 p-3 sm:p-4 md:p-5">
+                              <div className="flex min-w-0 flex-col gap-3">
+                                <div className="flex min-w-0 items-start gap-2">
                                   <TaskSemaphore color={statusColor.bg} />
-                                  <input
-                                    aria-label={t.common.title}
+                                  <AutoGrowTextarea
+                                    ariaLabel={t.common.title}
                                     defaultValue={str(activity.title)}
                                     key={`activity-title-${activity.id}-${activity.updatedAt}`}
                                     onBlur={(e) => {
@@ -2376,7 +2377,7 @@ export function TasksBoard() {
                                     className="min-w-0 flex-1 border border-transparent bg-transparent px-1 font-[family-name:var(--font-display)] text-lg font-bold outline-none hover:border-[color:var(--line)] focus:border-[color:var(--accent)]"
                                   />
                                 </div>
-                                <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex w-full min-w-0 flex-wrap items-center gap-2 [&>button]:w-full [&>button]:max-w-full [&>button]:basis-full [&>button]:whitespace-normal [&>button]:text-left sm:[&>button]:w-auto sm:[&>button]:basis-auto">
                                   <span
                                     className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
                                     style={{
@@ -2552,8 +2553,8 @@ export function TasksBoard() {
                                     className="w-full resize-y border border-transparent bg-transparent px-1 text-sm text-[color:var(--muted)] outline-none hover:border-[color:var(--line)] focus:border-[color:var(--accent)]"
                                   />
 
-                                  <div className="flex flex-wrap gap-4">
-                                    <label className="space-y-1 text-sm text-[color:var(--muted)]">
+                                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                    <label className="min-w-0 space-y-1 text-sm text-[color:var(--muted)]">
                                       <span className="block text-[10px] font-semibold uppercase">
                                         {t.tasks.statusActivity}
                                       </span>
@@ -2565,7 +2566,7 @@ export function TasksBoard() {
                                             e.target.value as TaskStatus,
                                           )
                                         }
-                                        className={`border border-[color:var(--line)] px-2 py-1.5 text-sm font-semibold ${
+                                        className={`w-full min-w-0 max-w-full border border-[color:var(--line)] px-2 py-1.5 text-sm font-semibold ${
                                           STATUS_STYLES[activity.status] || STATUS_STYLES.waiting
                                         }`}
                                       >
@@ -2576,7 +2577,7 @@ export function TasksBoard() {
                                         ))}
                                       </select>
                                     </label>
-                                    <label className="space-y-1 text-sm text-[color:var(--muted)]">
+                                    <label className="min-w-0 space-y-1 text-sm text-[color:var(--muted)]">
                                       <span className="block text-[10px] font-semibold uppercase">
                                         {t.common.start}
                                       </span>
@@ -2586,10 +2587,10 @@ export function TasksBoard() {
                                         onChange={(e) =>
                                           updateActivity(activity.id, { date: e.target.value })
                                         }
-                                        className="border border-[color:var(--line)] bg-white px-2 py-1.5 text-sm text-[color:var(--ink)]"
+                                        className="w-full min-w-0 max-w-full border border-[color:var(--line)] bg-white px-2 py-1.5 text-sm text-[color:var(--ink)]"
                                       />
                                     </label>
-                                    <label className="space-y-1 text-sm text-[color:var(--muted)]">
+                                    <label className="min-w-0 space-y-1 text-sm text-[color:var(--muted)]">
                                       <span className="block text-[10px] font-semibold uppercase">
                                         {t.common.end}
                                       </span>
@@ -2602,11 +2603,11 @@ export function TasksBoard() {
                                             e.target.value,
                                           )
                                         }
-                                        className="border border-[color:var(--line)] bg-white px-2 py-1.5 text-sm text-[color:var(--ink)]"
+                                        className="w-full min-w-0 max-w-full border border-[color:var(--line)] bg-white px-2 py-1.5 text-sm text-[color:var(--ink)]"
                                       />
                                     </label>
                                     {(activity.dateExtensions || []).length > 0 ? (
-                                      <div className="space-y-2 text-sm text-[color:var(--muted)] md:col-span-2">
+                                      <div className="min-w-0 space-y-2 text-sm text-[color:var(--muted)] sm:col-span-2 lg:col-span-3">
                                         <div className="flex flex-wrap items-center gap-2">
                                           <span className="block text-[10px] font-semibold uppercase">
                                             {t.tasks.dateExtensionsHistory}
@@ -2635,7 +2636,7 @@ export function TasksBoard() {
                                         </ul>
                                       </div>
                                     ) : null}
-                                    <div className="space-y-1 text-sm text-[color:var(--muted)] md:col-span-2">
+                                    <div className="min-w-0 space-y-1 text-sm text-[color:var(--muted)] sm:col-span-2 lg:col-span-3">
                                       <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span className="block text-[10px] font-semibold uppercase">
                                           {t.tasks.whoDoesIt}
@@ -2982,8 +2983,8 @@ export function TasksBoard() {
                                                   setDragOverTaskId(null);
                                                 }}
                                               />
-                                            <input
-                                              aria-label="Título de la tarea"
+                                            <AutoGrowTextarea
+                                              ariaLabel="Título de la tarea"
                                               defaultValue={str(task.title)}
                                               key={`task-title-${task.id}-${task.status}-${task.url}-${task.objective}`}
                                               onBlur={(e) => {
@@ -3011,7 +3012,7 @@ export function TasksBoard() {
                                               }`}
                                             />
                                             </div>
-                                            <div className="flex flex-wrap items-center gap-2">
+                                            <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center [&>button]:w-full sm:[&>button]:w-auto">
                                               <select
                                                 aria-label={t.tasks.statusTask}
                                                 value={str(task.status) || "waiting"}
@@ -3022,7 +3023,7 @@ export function TasksBoard() {
                                                     e.target.value as TaskStatus,
                                                   )
                                                 }
-                                                className={`min-w-[10.5rem] border border-[color:var(--line)] px-2 py-1.5 text-xs font-semibold ${
+                                                className={`w-full min-w-0 border border-[color:var(--line)] px-2 py-1.5 text-xs font-semibold sm:w-auto sm:min-w-[10.5rem] ${
                                                   STATUS_STYLES[task.status] ||
                                                   STATUS_STYLES.waiting
                                                 }`}
@@ -3169,8 +3170,8 @@ export function TasksBoard() {
                                                           setDragOverSubtaskId(null);
                                                         }}
                                                       />
-                                                    <input
-                                                      aria-label="Título de la subtarea"
+                                                    <AutoGrowTextarea
+                                                      ariaLabel="Título de la subtarea"
                                                       defaultValue={str(subtask.title)}
                                                       key={`sub-title-${subtask.id}-${subtask.status}-${subtask.url}-${subtask.objective}`}
                                                       onBlur={(e) => {
@@ -3199,7 +3200,7 @@ export function TasksBoard() {
                                                       }`}
                                                     />
                                                     </div>
-                                                    <div className="flex flex-wrap items-center gap-2">
+                                                    <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center [&>button]:w-full sm:[&>button]:w-auto">
                                                       <select
                                                         aria-label={t.tasks.statusSubtask}
                                                         value={str(subtask.status) || "waiting"}
@@ -3214,7 +3215,7 @@ export function TasksBoard() {
                                                             },
                                                           )
                                                         }
-                                                        className={`min-w-[10.5rem] border border-[color:var(--line)] px-2 py-1.5 text-xs font-semibold ${
+                                                        className={`w-full min-w-0 border border-[color:var(--line)] px-2 py-1.5 text-xs font-semibold sm:w-auto sm:min-w-[10.5rem] ${
                                                           STATUS_STYLES[subtask.status] ||
                                                           STATUS_STYLES.waiting
                                                         }`}
@@ -3448,18 +3449,12 @@ export function TasksBoard() {
   }
 
   return (
-    <div className="flex min-h-[100svh] flex-col bg-[color:var(--mist)]">
-      <header className="sticky top-0 z-20 border-b border-[color:var(--line)] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-8">
-          <div>
-            <p className="font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--accent)]">
-              {t.tasks.pageTitle}
-            </p>
-            <p className="text-xs text-[color:var(--muted)]">
-              {saving ? t.common.saving : statusMsg || t.tasks.pageSubtitle}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-[100svh] min-w-0 flex-col bg-[color:var(--mist)]">
+      <AdminPageHeader
+        title={t.tasks.pageTitle}
+        subtitle={saving ? t.common.saving : statusMsg || t.tasks.pageSubtitle}
+        actions={
+          <>
             <AdminLanguageSwitcher />
             <Link href="/admin" className="border border-[color:var(--line)] px-3 py-2 text-xs font-semibold">
               {t.common.panel}
@@ -3478,12 +3473,12 @@ export function TasksBoard() {
             >
               {t.common.logout}
             </button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 pb-12 md:px-8">
-        <div className="mb-6 flex gap-2 border border-[color:var(--line)] bg-white p-1 w-fit">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-hidden px-4 py-6 pb-12 md:px-8 md:py-8">
+        <div className="mb-6 grid w-full grid-cols-2 gap-2 border border-[color:var(--line)] bg-white p-1 sm:flex sm:w-fit">
           <button
             type="button"
             onClick={() => setTab("tasks")}
@@ -3506,7 +3501,7 @@ export function TasksBoard() {
 
         {tab === "team" ? (
           <section className="grid gap-6 lg:grid-cols-[340px_1fr]">
-            <form onSubmit={(e) => void saveMember(e)} className="h-fit space-y-3 border border-[color:var(--line)] bg-white p-5">
+            <form onSubmit={(e) => void saveMember(e)} className="h-fit min-w-0 space-y-3 border border-[color:var(--line)] bg-white p-4 md:p-5">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">
                   {editingMemberId ? t.tasks.editMember : t.tasks.newMember}
@@ -3564,7 +3559,7 @@ export function TasksBoard() {
                 }
                 className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
               />
-              <div className="grid grid-cols-[9.5rem_1fr] gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
                 <label className="block space-y-1">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
                     Indicativo
@@ -3689,7 +3684,7 @@ export function TasksBoard() {
           <section className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold text-[color:var(--ink)]">
+                <h1 className="break-words font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)] [overflow-wrap:anywhere] md:text-3xl">
                   {t.tasks.visualizeTeam}
                 </h1>
                 <p className="mt-2 text-sm text-[color:var(--muted)]">
@@ -3697,8 +3692,8 @@ export function TasksBoard() {
                   {t.tasks.viewHistory.toLowerCase()}.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap border border-[color:var(--line)] bg-white p-1">
+              <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="grid w-full grid-cols-2 border border-[color:var(--line)] bg-white p-1 sm:flex sm:w-auto sm:flex-wrap [&>button]:w-full sm:[&>button]:w-auto">
                   <button
                     type="button"
                     onClick={() => setViewMode("list")}
@@ -3752,7 +3747,7 @@ export function TasksBoard() {
                   type="button"
                   onClick={openCreateModal}
                   disabled={board.members.length === 0}
-                  className="bg-[color:var(--accent)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                  className="w-full bg-[color:var(--accent)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
                 >
                   {t.tasks.newActivity}
                 </button>
@@ -3806,11 +3801,11 @@ export function TasksBoard() {
               </TasksHistory>
             ) : (
               <>
-                <div className="flex gap-3 overflow-x-auto pb-1">
+                <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:flex lg:flex-wrap">
                   <button
                     type="button"
                     onClick={() => setSelectedMemberId("all")}
-                    className={`shrink-0 border px-4 py-3 text-left transition-colors ${
+                    className={`min-w-0 border px-4 py-3 text-left transition-colors lg:w-auto ${
                       selectedMemberId === "all"
                         ? "border-[color:var(--accent)] bg-[#fff1f4]"
                         : "border-[color:var(--line)] bg-white"
@@ -3838,15 +3833,15 @@ export function TasksBoard() {
                         key={member.id}
                         type="button"
                         onClick={() => setSelectedMemberId(member.id)}
-                        className={`flex shrink-0 items-center gap-3 border px-4 py-3 text-left transition-colors ${
+                        className={`flex min-w-0 items-center gap-3 border px-4 py-3 text-left transition-colors ${
                           active
                             ? "border-[color:var(--accent)] bg-[#fff1f4]"
                             : "border-[color:var(--line)] bg-white"
                         }`}
                       >
                         <MemberAvatar name={member.name} photo={member.photo} size="md" />
-                        <div>
-                          <p className="font-[family-name:var(--font-display)] text-sm font-bold">
+                        <div className="min-w-0">
+                          <p className="break-words font-[family-name:var(--font-display)] text-sm font-bold [overflow-wrap:anywhere]">
                             {member.name}
                           </p>
                           <div className="space-y-0.5 text-xs text-[color:var(--muted)]">

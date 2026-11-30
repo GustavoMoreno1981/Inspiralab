@@ -22,6 +22,7 @@ import type { Dictionary, Locale, SiteContent } from "@/lib/i18n/dictionaries";
 import { createWorkshopId } from "@/lib/media/youtube";
 import { workshopCoachesLabel } from "@/lib/content/workshop-coaches";
 import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 const FLOWER_LABELS: Record<Locale, string[]> = {
   es: ["Flor del Amor", "Flor de la Fe", "Flor de la Esperanza"],
@@ -291,18 +292,8 @@ export function WorkshopsBoard() {
   const [surveys, setSurveys] = useState<Record<string, WorkshopSurvey>>({});
   const [editingSurveyId, setEditingSurveyId] = useState<string | null>(null);
   const [surveyBusyId, setSurveyBusyId] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const { isDirty, markSaved } = useUnsavedChanges(content);
   const leaveDialogOpen = leaveTarget !== null || leaveLogout;
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setMenuOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
 
   useEffect(() => {
     void fetch("/api/content", { cache: "no-store" })
@@ -927,17 +918,24 @@ export function WorkshopsBoard() {
 
   return (
     <div className="flex min-h-[100svh] min-w-0 flex-col bg-[color:var(--mist)]">
-      <header className="sticky top-0 z-20 border-b border-[color:var(--line)] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-4">
-          <div className="min-w-0">
-            <p className="font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--accent)]">
-              {t.workshops.pageTitle}
-            </p>
-            <p className="text-xs text-[color:var(--muted)]">
-              {t.workshops.pageSubtitle}
-            </p>
-          </div>
-          <div className="hidden flex-wrap items-center gap-2 md:flex">
+      <AdminPageHeader
+        maxWidth="max-w-5xl"
+        title={t.workshops.pageTitle}
+        subtitle={t.workshops.pageSubtitle}
+        pinned={
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={saving}
+            className={`bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 ${
+              isDirty ? "ring-2 ring-[#f59e0b] ring-offset-2" : ""
+            }`}
+          >
+            {saving ? t.common.saving : t.common.save}
+          </button>
+        }
+        actions={
+          <>
             <AdminLanguageSwitcher />
             <button
               type="button"
@@ -970,70 +968,10 @@ export function WorkshopsBoard() {
             >
               {t.common.logout}
             </button>
-          </div>
-          <div className="flex shrink-0 items-center gap-2 md:hidden">
-            <button
-              type="button"
-              onClick={() => void save()}
-              disabled={saving}
-              className={`bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 ${
-                isDirty ? "ring-2 ring-[#f59e0b] ring-offset-2" : ""
-              }`}
-            >
-              {saving ? t.common.saving : t.common.save}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((open) => !open)}
-              className="inline-flex items-center justify-center border border-[color:var(--line)] px-2.5 py-2"
-              aria-expanded={menuOpen}
-              aria-label={menuOpen ? t.common.close : t.common.menu}
-            >
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                {menuOpen ? (
-                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                ) : (
-                  <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                )}
-              </svg>
-            </button>
-          </div>
-        </div>
-        {menuOpen ? (
-          <nav className="flex flex-col gap-2 border-t border-[color:var(--line)] bg-white px-4 py-3 md:hidden">
-            <AdminLanguageSwitcher />
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                requestNavigate("/");
-              }}
-              className="border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
-            >
-              {t.common.viewSite}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                requestNavigate("/admin");
-              }}
-              className="border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
-            >
-              {t.common.panel}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                requestLogout();
-              }}
-              className="border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
-            >
-              {t.common.logout}
-            </button>
-          </nav>
-        ) : null}
+          </>
+        }
+        below={
+          <>
         {(category?.workshops || [])
           .filter((item) => expandedIds.has(item.id))
           .map((item) => (
@@ -1085,7 +1023,9 @@ export function WorkshopsBoard() {
           saving={saving}
           onSave={() => void save()}
         />
-      </header>
+          </>
+        }
+      />
 
       <UnsavedLeaveDialog
         open={leaveDialogOpen}

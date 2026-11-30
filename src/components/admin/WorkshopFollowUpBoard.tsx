@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminFooter } from "@/components/admin/AdminFooter";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminLanguageSwitcher } from "@/components/admin/AdminLanguageSwitcher";
 import { FollowUpAssistant } from "@/components/admin/FollowUpAssistant";
 import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
@@ -422,15 +423,11 @@ export function WorkshopFollowUpBoard() {
 
   return (
     <div className="flex min-h-[100svh] flex-col bg-[color:var(--mist)]">
-      <header className="sticky top-0 z-20 border-b border-[color:var(--line)] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-8">
-          <div>
-            <p className="font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--accent)]">
-              {t.followup.pageTitle}
-            </p>
-            <p className="text-xs text-[color:var(--muted)]">{t.followup.pageSubtitle}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <AdminPageHeader
+        title={t.followup.pageTitle}
+        subtitle={t.followup.pageSubtitle}
+        actions={
+          <>
             <AdminLanguageSwitcher />
             <Link
               href="/admin"
@@ -451,11 +448,11 @@ export function WorkshopFollowUpBoard() {
             >
               {t.common.guidedAssistant}
             </button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 pb-12 md:px-8">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-hidden px-4 py-6 pb-12 md:px-8 md:py-8">
         <p className="mb-4 max-w-2xl text-sm text-[color:var(--muted)]">
           Cuando la fecha del taller ya pasó en el cronograma, califica cada
           aspecto de 1 a 5. Al final se calcula la nota promedio. También puedes

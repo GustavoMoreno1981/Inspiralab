@@ -9,6 +9,7 @@ import { ProposalBudgetBreakdown } from "@/components/admin/ProposalBudgetBreakd
 import { RejectedProposalsModal } from "@/components/admin/RejectedProposalsModal";
 import { ScheduleSidebarAccordion } from "@/components/admin/ScheduleSidebarAccordion";
 import { AdminFooter } from "@/components/admin/AdminFooter";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminLanguageSwitcher } from "@/components/admin/AdminLanguageSwitcher";
 import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
 import {
@@ -1016,18 +1017,16 @@ export function ScheduleBoard() {
 
   return (
     <div className="flex min-h-[100svh] flex-col bg-[color:var(--mist)]">
-      <header className="border-b border-[color:var(--line)] bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 md:px-8">
-          <div>
-            <p className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--accent)]">
-              Inspiralab
-            </p>
-            <p className="text-sm text-[color:var(--muted)]">{t.schedule.pageTitle}</p>
-            <p className="mt-1 text-[11px] text-[color:var(--muted)]">
-              {t.schedule.pageSubtitle}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <AdminPageHeader
+        title="Inspiralab"
+        subtitle={
+          <>
+            <span className="block text-sm">{t.schedule.pageTitle}</span>
+            <span className="mt-1 block text-[11px]">{t.schedule.pageSubtitle}</span>
+          </>
+        }
+        actions={
+          <>
             <AdminLanguageSwitcher />
             <Link
               href="/admin"
@@ -1057,11 +1056,11 @@ export function ScheduleBoard() {
             >
               {t.schedule.schedule}
             </button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 md:px-8 md:py-10">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-hidden px-4 py-6 md:px-8 md:py-10">
         <div>
           <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold text-[color:var(--ink)]">
             {t.dashboard.schedule}

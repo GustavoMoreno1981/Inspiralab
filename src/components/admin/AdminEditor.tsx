@@ -10,6 +10,7 @@ import { useUnsavedChanges } from "@/components/admin/useUnsavedChanges";
 import { useToast } from "@/components/admin/AdminToast";
 import type { Dictionary, Locale, SiteContent } from "@/lib/i18n/dictionaries";
 import { AdminLanguageSwitcher } from "@/components/admin/AdminLanguageSwitcher";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
 
 function Field({
@@ -168,16 +169,25 @@ export function AdminEditor() {
   const t = content[locale];
 
   return (
-    <div className="flex min-h-[100svh] flex-col bg-[color:var(--mist)]">
-      <header className="sticky top-0 z-20 border-b border-[color:var(--line)] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-8">
-          <div>
-            <p className="font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--accent)]">
-              {ui.siteEditor.pageTitle}
-            </p>
-            <p className="text-xs text-[color:var(--muted)]">{ui.siteEditor.pageSubtitle}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-[100svh] min-w-0 flex-col bg-[color:var(--mist)]">
+      <AdminPageHeader
+        maxWidth="max-w-5xl"
+        title={ui.siteEditor.pageTitle}
+        subtitle={ui.siteEditor.pageSubtitle}
+        pinned={
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={saving}
+            className={`bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60 ${
+              isDirty ? "ring-2 ring-[#f59e0b] ring-offset-2" : ""
+            }`}
+          >
+            {saving ? ui.common.saving : ui.common.save}
+          </button>
+        }
+        actions={
+          <>
             <AdminLanguageSwitcher />
             <div className="flex border border-[color:var(--line)] p-1 text-xs font-semibold">
               <button
@@ -226,19 +236,23 @@ export function AdminEditor() {
             >
               {ui.common.logout}
             </button>
-          </div>
-        </div>
-        <UnsavedChangesReminder
-          visible={isDirty}
-          saving={saving}
-          onSave={() => void save()}
-        />
-        {status && (
-          <p className="border-t border-[color:var(--line)] bg-white px-5 py-2 text-center text-sm text-[color:var(--accent)] md:px-8">
-            {status}
-          </p>
-        )}
-      </header>
+          </>
+        }
+        below={
+          <>
+            <UnsavedChangesReminder
+              visible={isDirty}
+              saving={saving}
+              onSave={() => void save()}
+            />
+            {status && (
+              <p className="border-t border-[color:var(--line)] bg-white px-4 py-2 text-center text-sm text-[color:var(--accent)] md:px-8">
+                {status}
+              </p>
+            )}
+          </>
+        }
+      />
 
       <UnsavedLeaveDialog
         open={leaveDialogOpen}
@@ -248,7 +262,7 @@ export function AdminEditor() {
         onCancel={closeLeaveDialog}
       />
 
-      <div className="mx-auto grid w-full max-w-5xl flex-1 gap-5 px-5 py-8 pb-12 md:px-8">
+      <div className="mx-auto grid w-full min-w-0 max-w-5xl flex-1 gap-5 overflow-x-hidden px-4 py-6 pb-12 md:px-8 md:py-8">
         <Section title="Navegación">
           {(Object.keys(t.nav) as Array<keyof typeof t.nav>).map((key) => (
             <Field
