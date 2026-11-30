@@ -291,8 +291,18 @@ export function WorkshopsBoard() {
   const [surveys, setSurveys] = useState<Record<string, WorkshopSurvey>>({});
   const [editingSurveyId, setEditingSurveyId] = useState<string | null>(null);
   const [surveyBusyId, setSurveyBusyId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { isDirty, markSaved } = useUnsavedChanges(content);
   const leaveDialogOpen = leaveTarget !== null || leaveLogout;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     void fetch("/api/content", { cache: "no-store" })
@@ -916,10 +926,10 @@ export function WorkshopsBoard() {
   ];
 
   return (
-    <div className="flex min-h-[100svh] flex-col bg-[color:var(--mist)]">
+    <div className="flex min-h-[100svh] min-w-0 flex-col bg-[color:var(--mist)]">
       <header className="sticky top-0 z-20 border-b border-[color:var(--line)] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-8">
-          <div>
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-4">
+          <div className="min-w-0">
             <p className="font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--accent)]">
               {t.workshops.pageTitle}
             </p>
@@ -927,7 +937,7 @@ export function WorkshopsBoard() {
               {t.workshops.pageSubtitle}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="hidden flex-wrap items-center gap-2 md:flex">
             <AdminLanguageSwitcher />
             <button
               type="button"
@@ -961,7 +971,69 @@ export function WorkshopsBoard() {
               {t.common.logout}
             </button>
           </div>
+          <div className="flex shrink-0 items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={saving}
+              className={`bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 ${
+                isDirty ? "ring-2 ring-[#f59e0b] ring-offset-2" : ""
+              }`}
+            >
+              {saving ? t.common.saving : t.common.save}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              className="inline-flex items-center justify-center border border-[color:var(--line)] px-2.5 py-2"
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? t.common.close : t.common.menu}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+                {menuOpen ? (
+                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                ) : (
+                  <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                )}
+              </svg>
+            </button>
+          </div>
         </div>
+        {menuOpen ? (
+          <nav className="flex flex-col gap-2 border-t border-[color:var(--line)] bg-white px-4 py-3 md:hidden">
+            <AdminLanguageSwitcher />
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                requestNavigate("/");
+              }}
+              className="border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
+            >
+              {t.common.viewSite}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                requestNavigate("/admin");
+              }}
+              className="border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
+            >
+              {t.common.panel}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                requestLogout();
+              }}
+              className="border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
+            >
+              {t.common.logout}
+            </button>
+          </nav>
+        ) : null}
         {(category?.workshops || [])
           .filter((item) => expandedIds.has(item.id))
           .map((item) => (
@@ -969,8 +1041,8 @@ export function WorkshopsBoard() {
               key={item.id}
               className="border-t border-[color:var(--accent)] bg-[#fff1f4]"
             >
-              <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3 md:px-8">
-                <p className="text-sm font-bold text-[color:var(--ink)]">
+              <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between md:px-8">
+                <p className="min-w-0 break-words text-sm font-bold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                   {item.title || t.workshops.surveyTitle}
                   <span className="ml-2 font-semibold text-[color:var(--accent)]">
                     {t.workshops.surveyTitle}
@@ -1023,9 +1095,9 @@ export function WorkshopsBoard() {
         onCancel={closeLeaveDialog}
       />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-5 py-8 pb-16 md:px-8">
-        <section className="border border-[color:var(--line)] bg-white p-5 md:p-6">
-          <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)]">
+      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 space-y-6 overflow-x-hidden px-4 py-6 pb-16 md:px-8 md:py-8">
+        <section className="min-w-0 border border-[color:var(--line)] bg-white p-4 md:p-6">
+          <h1 className="break-words font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)]">
             {t.workshops.publicSection}
           </h1>
           <p className="mt-1 text-sm text-[color:var(--muted)]">
@@ -1076,7 +1148,7 @@ export function WorkshopsBoard() {
           </div>
         </section>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
           {FLOWER_LABELS[locale].map((label, index) => {
             const count = site.workshops.categories[index]?.workshops.length || 0;
             const active = activeFlower === index;
@@ -1085,13 +1157,13 @@ export function WorkshopsBoard() {
                 key={label}
                 type="button"
                 onClick={() => setActiveFlower(index)}
-                className={`shrink-0 border px-4 py-3 text-left transition-colors ${
+                className={`min-w-0 border px-3 py-3 text-left transition-colors ${
                   active
                     ? "border-[color:var(--accent)] bg-[#fff1f4]"
                     : "border-[color:var(--line)] bg-white"
                 }`}
               >
-                <p className="font-[family-name:var(--font-display)] text-sm font-bold">
+                <p className="break-words font-[family-name:var(--font-display)] text-sm font-bold [overflow-wrap:anywhere]">
                   {label}
                 </p>
                 <p className="text-xs text-[color:var(--muted)]">
@@ -1103,7 +1175,7 @@ export function WorkshopsBoard() {
         </div>
 
         {category ? (
-          <section className="border border-[color:var(--line)] bg-white p-5 md:p-6">
+          <section className="min-w-0 border border-[color:var(--line)] bg-white p-4 md:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--accent)]">
@@ -1113,7 +1185,7 @@ export function WorkshopsBoard() {
                   Talleres de esta flor · visibles en la home
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
                 <button
                   type="button"
                   onClick={openCreateAssistant}
@@ -1180,19 +1252,19 @@ export function WorkshopsBoard() {
                   return (
                     <article
                       key={workshop.id || wIndex}
-                      className="border border-[color:var(--line)] bg-[color:var(--mist)]"
+                      className="min-w-0 max-w-full overflow-hidden border border-[color:var(--line)] bg-[color:var(--mist)]"
                     >
-                      <div className="flex flex-col gap-3 px-4 py-3 md:px-5">
+                      <div className="flex min-w-0 flex-col gap-3 px-3 py-3 sm:px-4 md:px-5">
                         <button
                           type="button"
                           onClick={() => toggleExpanded(workshop.id)}
-                          className="flex items-start gap-3 text-left"
+                          className="flex min-w-0 items-start gap-3 text-left"
                         >
-                          <span className="mt-1 text-xs font-semibold text-[color:var(--muted)]">
+                          <span className="mt-1 shrink-0 text-xs font-semibold text-[color:var(--muted)]">
                             {expanded ? "▾" : "▸"}
                           </span>
-                          <div className="flex-1">
-                            <p className="whitespace-nowrap font-[family-name:var(--font-display)] text-base font-bold text-[color:var(--ink)]">
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words font-[family-name:var(--font-display)] text-base font-bold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                               {workshop.title || `Taller ${wIndex + 1}`}
                             </p>
                             <p className="break-words text-xs text-[color:var(--muted)] [overflow-wrap:anywhere]">
@@ -1211,7 +1283,7 @@ export function WorkshopsBoard() {
                             </p>
                           </div>
                         </button>
-                        <div className="flex shrink-0 flex-wrap gap-2">
+                        <div className="flex w-full min-w-0 flex-wrap gap-2 [&>button]:w-full [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:text-left sm:[&>button]:w-auto">
                           <button
                             type="button"
                             onClick={() => expandWorkshop(workshop.id)}
@@ -1265,7 +1337,7 @@ export function WorkshopsBoard() {
                       </div>
 
                       {expanded ? (
-                        <div className="space-y-5 border-t border-[color:var(--line)] bg-white px-4 py-5 md:px-5">
+                        <div className="min-w-0 space-y-5 border-t border-[color:var(--line)] bg-white px-3 py-5 sm:px-4 md:px-5">
                           <div className="grid gap-4">
                             <label className="block space-y-1.5">
                               <span className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">
@@ -1422,7 +1494,7 @@ export function WorkshopsBoard() {
                               )}
                             </ul>
                             <form
-                              className="mt-3 flex gap-2"
+                              className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row"
                               onSubmit={(e) => {
                                 e.preventDefault();
                                 addCoach(activeFlower, workshop.id);
@@ -1437,7 +1509,7 @@ export function WorkshopsBoard() {
                                   }))
                                 }
                                 placeholder={t.workshops.coachesPlaceholder}
-                                className="min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                                className="w-full min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                               />
                               <button
                                 type="submit"
@@ -1541,7 +1613,7 @@ export function WorkshopsBoard() {
                               )}
                             </ul>
                             <form
-                              className="mt-3 flex gap-2"
+                              className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row"
                               onSubmit={(e) => {
                                 e.preventDefault();
                                 addMaterial(activeFlower, workshop.id);
@@ -1556,7 +1628,7 @@ export function WorkshopsBoard() {
                                   }))
                                 }
                                 placeholder={t.workshops.materialsPlaceholder}
-                                className="min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                                className="w-full min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                               />
                               <button
                                 type="submit"
@@ -1660,7 +1732,7 @@ export function WorkshopsBoard() {
                                     }))
                                   }
                                   placeholder={t.workshops.studyUrlPlaceholder}
-                                  className="min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                                  className="w-full min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                                 />
                                 <button
                                   type="submit"
@@ -1691,7 +1763,7 @@ export function WorkshopsBoard() {
                                     key={step.id}
                                     className="space-y-2 border border-[color:var(--line)] bg-[color:var(--mist)] px-3 py-2"
                                   >
-                                    <div className="flex items-start gap-2">
+                                    <div className="flex min-w-0 items-start gap-2">
                                       <span className="mt-1 w-6 shrink-0 text-xs font-semibold text-[color:var(--muted)]">
                                         {index + 1}.
                                       </span>
@@ -1715,7 +1787,7 @@ export function WorkshopsBoard() {
                                           )
                                         }
                                         placeholder="Descripción del paso"
-                                        className={`min-w-0 flex-1 bg-transparent text-sm outline-none ${
+                                        className={`w-auto min-w-0 max-w-full flex-1 bg-transparent text-sm outline-none ${
                                           step.done
                                             ? "text-[color:var(--muted)] line-through"
                                             : "text-[color:var(--ink)]"
@@ -1755,7 +1827,7 @@ export function WorkshopsBoard() {
                               )}
                             </ul>
                             <form
-                              className="mt-3 flex gap-2"
+                              className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row"
                               onSubmit={(e) => {
                                 e.preventDefault();
                                 addStep(activeFlower, workshop.id);
@@ -1770,7 +1842,7 @@ export function WorkshopsBoard() {
                                   }))
                                 }
                                 placeholder={t.workshops.newStep}
-                                className="min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                                className="w-full min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                                 onKeyDown={(event) => {
                                   if (event.key === "Enter" && !event.shiftKey) {
                                     event.preventDefault();

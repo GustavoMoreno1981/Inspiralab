@@ -705,7 +705,7 @@ export function WorkshopsAssistant({
                     }
                   }}
                   placeholder="Nombre del coach"
-                  className="min-w-[12rem] flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                  className="min-w-0 flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                 />
                 <button
                   type="button"
@@ -750,7 +750,7 @@ export function WorkshopsAssistant({
                     }
                   }}
                   placeholder="Ej. Cartulina, marcadores…"
-                  className="min-w-[12rem] flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                  className="min-w-0 flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                 />
                 <button
                   type="button"
@@ -785,7 +785,7 @@ export function WorkshopsAssistant({
                       }
                     }}
                     placeholder="Título del recurso"
-                    className="min-w-[12rem] flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                    className="min-w-0 flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                   />
                   <button
                     type="button"
@@ -871,7 +871,7 @@ export function WorkshopsAssistant({
                       }
                     }}
                     placeholder={`Descripción del paso ${draft.steps.length + 1}`}
-                    className="min-w-[12rem] flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                    className="min-w-0 flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                   />
                   <button
                     type="button"

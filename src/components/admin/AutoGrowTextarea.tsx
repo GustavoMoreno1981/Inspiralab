@@ -3,7 +3,7 @@
 import { useEffect, useRef, type FocusEvent, type FormEvent, type KeyboardEvent } from "react";
 
 const fieldClass =
-  "w-full resize-none overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere]";
+  "box-border w-full min-w-0 max-w-full resize-none overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere]";
 
 function fit(el: HTMLTextAreaElement) {
   el.style.height = "auto";
