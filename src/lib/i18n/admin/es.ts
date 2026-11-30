@@ -513,6 +513,14 @@ export const adminEs: AdminDictionary = {
     surveyCreated: "Encuesta creada. Agrega las preguntas y guárdala.",
     surveySaved: "Encuesta guardada.",
     surveyDeleted: "Encuesta eliminada.",
+    surveyResults: "Resultados",
+    surveyPeople: "Personas",
+    surveyPositive: "Positivismo",
+    surveyNegative: "Negativismo",
+    surveyExport: "Exportar",
+    surveyNoResponses: "Todavía nadie responde esta encuesta.",
+    surveySentimentHint:
+      "Sí y Verdadero cuentan como positivismo. No y Falso cuentan como negativismo.",
   },
   accounting: {
     pageTitle: "Contabilidad",

@@ -2,12 +2,17 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import type { PublicSurvey, SurveyQuestion } from "@/lib/surveys/types";
+import { PHONE_CODES } from "@/lib/surveys/types";
 
 export function PublicSurveyForm({ token }: { token: string }) {
   const [survey, setSurvey] = useState<PublicSurvey | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "done" | "error">("loading");
   const [message, setMessage] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phoneCode, setPhoneCode] = useState("+57");
+  const [phone, setPhone] = useState("");
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -44,6 +49,7 @@ export function PublicSurveyForm({ token }: { token: string }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        participant: { name, email, phoneCode, phone },
         answers: survey.questions.map((question) => ({
           questionId: question.id,
           value: answers[question.id] || "",
@@ -82,6 +88,56 @@ export function PublicSurveyForm({ token }: { token: string }) {
           <p className="mt-8 text-sm">Esta encuesta todavía no tiene preguntas.</p>
         ) : (
           <form onSubmit={(event) => void submit(event)} className="mt-8 space-y-6">
+            <fieldset className="space-y-3 border border-[color:var(--line)] bg-white p-4">
+              <legend className="px-1 text-base font-semibold">Tus datos</legend>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-semibold">Nombre</span>
+                <input
+                  required
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  autoComplete="name"
+                  className="w-full border border-[color:var(--line)] px-3 py-3 text-base"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-semibold">Correo electrónico</span>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  className="w-full border border-[color:var(--line)] px-3 py-3 text-base"
+                />
+              </label>
+              <div className="space-y-1.5">
+                <span className="text-sm font-semibold">Celular</span>
+                <div className="flex gap-2">
+                  <select
+                    value={phoneCode}
+                    onChange={(event) => setPhoneCode(event.target.value)}
+                    aria-label="Indicativo"
+                    className="border border-[color:var(--line)] bg-white px-2 py-3 text-base"
+                  >
+                    {PHONE_CODES.map((item) => (
+                      <option key={item.code} value={item.code}>
+                        {item.country} {item.code}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    required
+                    inputMode="numeric"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value.replace(/[^\d]/g, ""))}
+                    autoComplete="tel-national"
+                    placeholder="3001234567"
+                    className="w-full border border-[color:var(--line)] px-3 py-3 text-base"
+                  />
+                </div>
+              </div>
+            </fieldset>
             {survey.questions.map((question, index) => (
               <QuestionField
                 key={question.id}

@@ -512,6 +512,13 @@ export const adminEn: AdminDictionary = {
     surveyCreated: "Survey created. Add the questions and save it.",
     surveySaved: "Survey saved.",
     surveyDeleted: "Survey deleted.",
+    surveyResults: "Results",
+    surveyPeople: "People",
+    surveyPositive: "Positivity",
+    surveyNegative: "Negativity",
+    surveyExport: "Export",
+    surveyNoResponses: "Nobody has answered this survey yet.",
+    surveySentimentHint: "Yes and True count as positive. No and False count as negative.",
   },
   accounting: {
     pageTitle: "Accounting",

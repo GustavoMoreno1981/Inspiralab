@@ -3,12 +3,17 @@ import { promises as fs } from "fs";
 import path from "path";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/admin";
 import {
+  buildSurveyStats,
   isSurveyKind,
   normalizeAnswerValue,
+  normalizeParticipant,
   normalizeQuestions,
   type PublicSurvey,
   type SurveyAnswerInput,
+  type SurveyParticipant,
   type SurveyQuestion,
+  type SurveyReport,
+  type SurveyResponseRecord,
   type WorkshopSurvey,
 } from "./types";
 
@@ -32,10 +37,20 @@ type QuestionRow = {
   options: unknown;
 };
 
+type ResponseRow = {
+  id: string;
+  survey_id: string;
+  submitted_at: string;
+  respondent_name?: string | null;
+  respondent_email?: string | null;
+  phone_code?: string | null;
+  respondent_phone?: string | null;
+};
+
 type LocalFile = {
   surveys: SurveyRow[];
   questions: QuestionRow[];
-  responses: { id: string; survey_id: string; submitted_at: string }[];
+  responses: ResponseRow[];
   answers: { id: string; response_id: string; question_id: string; value: string }[];
 };
 
@@ -315,7 +330,12 @@ export async function deleteSurvey(workshopId: string) {
   if (error) throw new Error(error.message);
 }
 
-export async function submitSurvey(token: string, answers: SurveyAnswerInput[]) {
+export async function submitSurvey(
+  token: string,
+  participantInput: SurveyParticipant,
+  answers: SurveyAnswerInput[],
+) {
+  const participant = normalizeParticipant(participantInput);
   const surveys = await listSurveys();
   const survey = surveys.find((item) => item.token === token);
   if (!survey) throw new Error("Esta encuesta no está disponible");
@@ -332,10 +352,19 @@ export async function submitSurvey(token: string, answers: SurveyAnswerInput[]) 
 
   const responseId = `sr-${randomUUID()}`;
   const submittedAt = new Date().toISOString();
+  const responseRow: ResponseRow = {
+    id: responseId,
+    survey_id: survey.id,
+    submitted_at: submittedAt,
+    respondent_name: participant.name,
+    respondent_email: participant.email,
+    phone_code: participant.phoneCode,
+    respondent_phone: participant.phone,
+  };
 
   if (!isSupabaseConfigured()) {
     const data = await readLocal();
-    data.responses.push({ id: responseId, survey_id: survey.id, submitted_at: submittedAt });
+    data.responses.push(responseRow);
     for (const answer of normalized) {
       data.answers.push({
         id: `sa-${randomUUID()}`,
@@ -349,11 +378,7 @@ export async function submitSurvey(token: string, answers: SurveyAnswerInput[]) 
   }
 
   const supabase = getSupabaseAdmin();
-  const { error: responseError } = await supabase.from("workshop_survey_responses").insert({
-    id: responseId,
-    survey_id: survey.id,
-    submitted_at: submittedAt,
-  });
+  const { error: responseError } = await supabase.from("workshop_survey_responses").insert(responseRow);
   if (responseError) throw new Error(responseError.message);
 
   const { error: answerError } = await supabase.from("workshop_survey_answers").insert(
@@ -368,4 +393,57 @@ export async function submitSurvey(token: string, answers: SurveyAnswerInput[]) 
     await supabase.from("workshop_survey_responses").delete().eq("id", responseId);
     throw new Error(answerError.message);
   }
+}
+
+export async function getSurveyReport(workshopId: string): Promise<SurveyReport> {
+  const survey = await getSurveyByWorkshopId(workshopId);
+  if (!survey) throw new Error("Este taller no tiene encuesta");
+
+  if (!isSupabaseConfigured()) {
+    const data = await readLocal();
+    const responses = data.responses
+      .filter((item) => item.survey_id === survey.id)
+      .map((item) => toResponseRecord(item, data.answers));
+    return { stats: buildSurveyStats(survey.questions, responses), responses };
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data: responseRows, error } = await supabase
+    .from("workshop_survey_responses")
+    .select("id, submitted_at, respondent_name, respondent_email, phone_code, respondent_phone")
+    .eq("survey_id", survey.id)
+    .order("submitted_at", { ascending: false });
+  if (error) throw new Error(error.message);
+
+  const rows = (responseRows || []) as ResponseRow[];
+  const ids = rows.map((item) => item.id);
+  let answers: LocalFile["answers"] = [];
+  if (ids.length) {
+    const { data: answerRows, error: answerError } = await supabase
+      .from("workshop_survey_answers")
+      .select("response_id, question_id, value")
+      .in("response_id", ids);
+    if (answerError) throw new Error(answerError.message);
+    answers = (answerRows || []) as LocalFile["answers"];
+  }
+
+  const responses = rows.map((item) => toResponseRecord(item, answers));
+  return { stats: buildSurveyStats(survey.questions, responses), responses };
+}
+
+function toResponseRecord(
+  row: ResponseRow,
+  answers: LocalFile["answers"],
+): SurveyResponseRecord {
+  return {
+    id: row.id,
+    name: row.respondent_name || "",
+    email: row.respondent_email || "",
+    phoneCode: row.phone_code || "",
+    phone: row.respondent_phone || "",
+    submittedAt: row.submitted_at,
+    answers: answers
+      .filter((item) => item.response_id === row.id)
+      .map((item) => ({ questionId: item.question_id, value: item.value })),
+  };
 }

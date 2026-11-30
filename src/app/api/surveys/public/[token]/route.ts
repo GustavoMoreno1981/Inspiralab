@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPublicSurvey, submitSurvey } from "@/lib/surveys/store";
-import type { SurveyAnswerInput } from "@/lib/surveys/types";
+import type { SurveyAnswerInput, SurveyParticipant } from "@/lib/surveys/types";
 
 type RouteContext = { params: Promise<{ token: string }> };
 
@@ -29,14 +29,15 @@ export async function POST(request: Request, context: RouteContext) {
   if (!token) return NextResponse.json({ error: "Encuesta no encontrada" }, { status: 404 });
 
   const body = (await request.json().catch(() => null)) as {
+    participant?: SurveyParticipant;
     answers?: SurveyAnswerInput[];
   } | null;
-  if (!body || !Array.isArray(body.answers)) {
+  if (!body || !body.participant || !Array.isArray(body.answers)) {
     return NextResponse.json({ error: "Respuestas no válidas" }, { status: 400 });
   }
 
   try {
-    await submitSurvey(token, body.answers);
+    await submitSurvey(token, body.participant, body.answers);
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudieron guardar las respuestas";

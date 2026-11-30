@@ -505,6 +505,13 @@ export type AdminDictionary = {
     surveyCreated: string;
     surveySaved: string;
     surveyDeleted: string;
+    surveyResults: string;
+    surveyPeople: string;
+    surveyPositive: string;
+    surveyNegative: string;
+    surveyExport: string;
+    surveyNoResponses: string;
+    surveySentimentHint: string;
   };
   accounting: {
     pageTitle: string;

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SurveyKind, SurveyQuestion, WorkshopSurvey } from "@/lib/surveys/types";
+import type { SurveyKind, SurveyQuestion, SurveyReport, WorkshopSurvey } from "@/lib/surveys/types";
+import { buildSurveyCsv, formatSurveyAnswer } from "@/lib/surveys/types";
 import { surveyPublicPath } from "@/lib/surveys/types";
 import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
 
@@ -141,7 +142,109 @@ export function WorkshopSurveyEditor({
           )}
         </ul>
       )}
+      <SurveyResults survey={survey} />
     </section>
+  );
+}
+
+function SurveyResults({ survey }: { survey: WorkshopSurvey }) {
+  const { t } = useAdminLanguage();
+  const [report, setReport] = useState<SurveyReport | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch(`/api/surveys/${encodeURIComponent(survey.workshopId)}/results`, { cache: "no-store" })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => null)) as { report?: SurveyReport; error?: string } | null;
+        if (cancelled) return;
+        if (!res.ok || !data?.report) {
+          setError(data?.error || t.common.errorSave);
+          return;
+        }
+        setReport(data.report);
+      })
+      .catch(() => {
+        if (!cancelled) setError(t.common.errorSave);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [survey.workshopId, survey.updatedAt, t.common.errorSave]);
+
+  function exportCsv() {
+    if (!report) return;
+    const csv = buildSurveyCsv(survey.title, survey.questions, report);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `encuesta-${survey.workshopId}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const stats = report?.stats;
+
+  return (
+    <div className="mt-4 border border-[color:var(--line)] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h4 className="text-sm font-bold">{t.workshops.surveyResults}</h4>
+        <button
+          type="button"
+          onClick={exportCsv}
+          disabled={!report || report.responses.length === 0}
+          className="border border-[color:var(--ink)] px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+        >
+          {t.workshops.surveyExport}
+        </button>
+      </div>
+      <p className="mt-1 text-xs text-[color:var(--muted)]">{t.workshops.surveySentimentHint}</p>
+      {error ? <p className="mt-3 text-sm text-[color:var(--accent)]">{error}</p> : null}
+      {stats ? (
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Stat label={t.workshops.surveyPeople} value={String(stats.people)} />
+          <Stat label={t.workshops.surveyPositive} value={`${stats.positivePercent}%`} />
+          <Stat label={t.workshops.surveyNegative} value={`${stats.negativePercent}%`} />
+        </div>
+      ) : null}
+      {report && report.responses.length === 0 ? (
+        <p className="mt-3 text-sm text-[color:var(--muted)]">{t.workshops.surveyNoResponses}</p>
+      ) : null}
+          {report && report.responses.length > 0 ? (
+            <ul className="mt-3 divide-y divide-[color:var(--line)]">
+              {report.responses.map((response) => (
+                <li key={response.id} className="py-2 text-sm">
+                  <p className="font-semibold">{response.name}</p>
+                  <p className="text-[color:var(--muted)]">
+                    {response.email}
+                    {response.phone ? ` · ${response.phoneCode} ${response.phone}` : ""}
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {survey.questions.map((question) => {
+                      const answer = response.answers.find((item) => item.questionId === question.id);
+                      if (!answer?.value) return null;
+                      return (
+                        <li key={question.id} className="text-[color:var(--muted)]">
+                          {question.prompt}: {formatSurveyAnswer(question.kind, answer.value)}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="border border-[color:var(--line)] px-3 py-2">
+      <p className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">{label}</p>
+      <p className="mt-1 font-[family-name:var(--font-display)] text-xl font-bold">{value}</p>
+    </div>
   );
 }
 
