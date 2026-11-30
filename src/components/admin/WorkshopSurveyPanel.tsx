@@ -2,12 +2,26 @@
 
 import { useEffect, useState } from "react";
 import type { SurveyKind, SurveyQuestion, SurveyReport, WorkshopSurvey } from "@/lib/surveys/types";
-import { buildSurveyCsv, formatSurveyAnswer } from "@/lib/surveys/types";
+import { formatSurveyAnswer } from "@/lib/surveys/types";
 import { surveyPublicPath } from "@/lib/surveys/types";
 import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
 import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
 
 const KINDS: SurveyKind[] = ["multiple", "true_false", "text", "yes_no"];
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function formatSubmittedAt(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" });
+}
 
 function newQuestion(kind: SurveyKind): SurveyQuestion {
   return {
@@ -210,16 +224,85 @@ function SurveyResults({ survey }: { survey: WorkshopSurvey }) {
     };
   }, [survey.workshopId, survey.updatedAt, t.common.errorSave]);
 
-  function exportCsv() {
+  function exportPdf() {
     if (!report) return;
-    const csv = buildSurveyCsv(survey.title, survey.questions, report);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const stats = report.stats;
+    const people = report.responses
+      .map((response) => {
+        const answers = survey.questions
+          .map((question) => {
+            const answer = response.answers.find((item) => item.questionId === question.id);
+            if (!answer?.value) return "";
+            return `<p><strong>${escapeHtml(question.prompt)}:</strong> ${escapeHtml(
+              formatSurveyAnswer(question.kind, answer.value),
+            )}</p>`;
+          })
+          .join("");
+        const when = formatSubmittedAt(response.submittedAt);
+        return `<article>
+          <h2>${escapeHtml(response.name)}</h2>
+          <p class="meta">${escapeHtml(response.email)}${
+            response.phone ? ` · ${escapeHtml(`${response.phoneCode} ${response.phone}`.trim())}` : ""
+          }${when ? ` · ${escapeHtml(when)}` : ""}</p>
+          ${answers}
+        </article>`;
+      })
+      .join("");
+
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(t.workshops.surveyResultsButton)}</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; color: #111; padding: 28px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 0 0 4px; }
+    .subtitle, .hint, .meta { color: #555; font-size: 12px; }
+    .subtitle { margin: 0 0 16px; }
+    .hint { margin: 0 0 16px; }
+    .stats { display: flex; gap: 12px; margin: 0 0 24px; }
+    .stat { flex: 1; border: 1px solid #ccc; padding: 10px 12px; }
+    .stat span { display: block; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: #555; }
+    .stat strong { display: block; margin-top: 4px; font-size: 22px; }
+    article { border-top: 1px solid #ddd; padding: 14px 0; }
+    article p { margin: 0 0 6px; font-size: 13px; }
+    @media print {
+      body { padding: 0; }
+      @page { margin: 14mm; }
+    }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(t.workshops.surveyResultsButton)}</h1>
+  <p class="subtitle">${escapeHtml(survey.title)}</p>
+  <p class="hint">${escapeHtml(t.workshops.surveySentimentHint)}</p>
+  <div class="stats">
+    <div class="stat"><span>${escapeHtml(t.workshops.surveyPeople)}</span><strong>${stats.people}</strong></div>
+    <div class="stat"><span>${escapeHtml(t.workshops.surveyPositive)}</span><strong>${stats.positivePercent}%</strong></div>
+    <div class="stat"><span>${escapeHtml(t.workshops.surveyNegative)}</span><strong>${stats.negativePercent}%</strong></div>
+  </div>
+  ${people}
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `encuesta-${survey.workshopId}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const win = window.open(url, "_blank");
+    if (!win) {
+      URL.revokeObjectURL(url);
+      window.alert(t.alarms.allowPopups);
+      return;
+    }
+    window.setTimeout(() => {
+      try {
+        win.focus();
+        win.print();
+      } catch {
+        // El usuario puede imprimir desde la ventana.
+      }
+    }, 400);
+    window.setTimeout(() => URL.revokeObjectURL(url), 120_000);
   }
 
   const stats = report?.stats;
@@ -230,7 +313,7 @@ function SurveyResults({ survey }: { survey: WorkshopSurvey }) {
         <h4 className="text-sm font-bold">{t.workshops.surveyResults}</h4>
         <button
           type="button"
-          onClick={exportCsv}
+          onClick={exportPdf}
           disabled={!report || report.responses.length === 0}
           className="border border-[color:var(--ink)] px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
         >

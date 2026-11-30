@@ -519,7 +519,7 @@ export const adminEs: AdminDictionary = {
     surveyPeople: "Personas",
     surveyPositive: "Positivismo",
     surveyNegative: "Negativismo",
-    surveyExport: "Exportar",
+    surveyExport: "Exportar PDF",
     surveyNoResponses: "Todavía nadie responde esta encuesta.",
     surveySentimentHint:
       "Sí y Verdadero cuentan como positivismo. No y Falso cuentan como negativismo.",

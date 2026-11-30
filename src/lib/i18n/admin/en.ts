@@ -518,7 +518,7 @@ export const adminEn: AdminDictionary = {
     surveyPeople: "People",
     surveyPositive: "Positivity",
     surveyNegative: "Negativity",
-    surveyExport: "Export",
+    surveyExport: "Export PDF",
     surveyNoResponses: "Nobody has answered this survey yet.",
     surveySentimentHint: "Yes and True count as positive. No and False count as negative.",
   },
