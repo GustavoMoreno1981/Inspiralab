@@ -124,6 +124,7 @@ function workshopToAssistantDraft(
       title: item.title,
       simbologia: item.simbologia || "",
     })),
+    surveyQuestions: [],
   };
 }
 
@@ -564,9 +565,40 @@ export function WorkshopsBoard() {
     setExpandedIds((prev) => new Set(prev).add(id));
     closeAssistant();
     toast.success(t.workshops.created);
-    void ensureSurvey(id, draft.titleEs).then((survey) => {
-      if (survey) toast.success(t.workshops.surveyCreated);
-    });
+    const questions = draft.surveyQuestions
+      .map((question, index) => ({
+        id: `q-${Date.now().toString(36)}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+        kind: question.kind,
+        prompt: question.prompt.trim(),
+        options:
+          question.kind === "multiple"
+            ? question.options.map((option) => option.trim()).filter(Boolean)
+            : [],
+      }))
+      .filter(
+        (question) =>
+          question.prompt && (question.kind !== "multiple" || question.options.length >= 2),
+      );
+    if (questions.length) {
+      void ensureSurvey(id, draft.titleEs).then(async (survey) => {
+        if (!survey) return;
+        const res = await fetch(`/api/surveys/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: draft.titleEs, questions }),
+        });
+        const saved = (await res.json().catch(() => null)) as {
+          survey?: WorkshopSurvey;
+          error?: string;
+        } | null;
+        if (!res.ok || !saved?.survey) {
+          toast.error(saved?.error || t.common.errorSave);
+          return;
+        }
+        setSurveys((prev) => ({ ...prev, [id]: saved.survey as WorkshopSurvey }));
+        toast.success(t.workshops.surveySaved);
+      });
+    }
     return true;
   }
 

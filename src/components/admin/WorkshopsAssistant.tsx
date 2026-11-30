@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WorkshopLevel } from "@/lib/content/store";
+import type { SurveyKind } from "@/lib/surveys/types";
 import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
 
 type Step =
@@ -14,7 +15,17 @@ type Step =
   | "materials"
   | "study"
   | "steps"
+  | "survey"
   | "confirm";
+
+type SurveySubStep = "offer" | "kind" | "prompt" | "options" | "choice";
+
+const SURVEY_KIND_OPTIONS: { value: SurveyKind; label: string }[] = [
+  { value: "multiple", label: "Respuesta múltiple" },
+  { value: "true_false", label: "Verdadero o falso" },
+  { value: "yes_no", label: "Sí o no" },
+  { value: "text", label: "Comentario" },
+];
 
 type StepsSubStep = "title" | "simbologia" | "choice";
 type StudySubStep = "title" | "url" | "choice";
@@ -37,6 +48,7 @@ export type WorkshopAssistantDraft = {
   materials: string[];
   studyContent: Array<{ title: string; url: string }>;
   steps: Array<{ title: string; simbologia: string }>;
+  surveyQuestions: Array<{ kind: SurveyKind; prompt: string; options: string[] }>;
 };
 
 type Props = {
@@ -76,6 +88,7 @@ function emptyDraft(flowerIndex = 0): WorkshopAssistantDraft {
     materials: [],
     studyContent: [],
     steps: [],
+    surveyQuestions: [],
   };
 }
 
@@ -85,7 +98,7 @@ const LEVEL_OPTIONS: { value: WorkshopLevel; label: string }[] = [
   { value: 3, label: "Nivel 3 · Avanzado" },
 ];
 
-const TOTAL_STEPS = 10;
+const TOTAL_STEPS = 11;
 
 export function WorkshopsAssistant({
   open,
@@ -111,6 +124,10 @@ export function WorkshopsAssistant({
   const [pendingStepTitle, setPendingStepTitle] = useState("");
   const [pendingStudyTitle, setPendingStudyTitle] = useState("");
   const [studyUrlInput, setStudyUrlInput] = useState("");
+  const [surveySubStep, setSurveySubStep] = useState<SurveySubStep>("offer");
+  const [pendingSurveyKind, setPendingSurveyKind] = useState<SurveyKind | null>(null);
+  const [pendingSurveyPrompt, setPendingSurveyPrompt] = useState("");
+  const [pendingOptions, setPendingOptions] = useState<string[]>([]);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const stepNumber = useMemo(() => {
@@ -124,6 +141,7 @@ export function WorkshopsAssistant({
       "materials",
       "study",
       "steps",
+      "survey",
       "confirm",
     ];
     return order.indexOf(step) + 1;
@@ -138,6 +156,10 @@ export function WorkshopsAssistant({
     setPendingStepTitle("");
     setPendingStudyTitle("");
     setStudyUrlInput("");
+    setSurveySubStep("offer");
+    setPendingSurveyKind(null);
+    setPendingSurveyPrompt("");
+    setPendingOptions([]);
 
     if (mode === "edit" && initialDraft) {
       setDraft(initialDraft);
@@ -434,11 +456,112 @@ export function WorkshopsAssistant({
     setTextInput("");
     setSimbologiaInput("");
     setStepsSubStep("title");
+    if (mode === "edit") {
+      setStep("confirm");
+      push("assistant", "Listo. Revisa el resumen y confirma para guardar los cambios.");
+      return;
+    }
+    setSurveySubStep("offer");
+    setPendingSurveyKind(null);
+    setPendingSurveyPrompt("");
+    setPendingOptions([]);
+    setStep("survey");
+    push(
+      "assistant",
+      "¿Quieres crear la encuesta de seguimiento? Al final del taller los participantes la responden con el código QR.",
+    );
+  }
+
+  function skipSurvey() {
+    push("user", "Sin encuesta");
+    setStep("confirm");
+    push("assistant", "Listo. Revisa el resumen y confirma para crear el taller.");
+  }
+
+  function startSurvey() {
+    push("user", "Crear encuesta");
+    setSurveySubStep("kind");
+    push("assistant", "¿Qué tipo de pregunta quieres agregar?");
+  }
+
+  function chooseSurveyKind(kind: SurveyKind) {
+    const label = SURVEY_KIND_OPTIONS.find((item) => item.value === kind)?.label || kind;
+    setPendingSurveyKind(kind);
+    setPendingSurveyPrompt("");
+    setPendingOptions([]);
+    setTextInput("");
+    setSurveySubStep("prompt");
+    push("user", label);
+    push("assistant", "Escribe la pregunta.");
+  }
+
+  function rememberSurveyQuestion(prompt: string, options: string[]) {
+    if (!pendingSurveyKind) return;
+    const entry = { kind: pendingSurveyKind, prompt, options };
+    setDraft((prev) => ({
+      ...prev,
+      surveyQuestions: [...prev.surveyQuestions, entry],
+    }));
+    setPendingSurveyKind(null);
+    setPendingSurveyPrompt("");
+    setPendingOptions([]);
+    setTextInput("");
+    setSurveySubStep("choice");
+    push("assistant", "Pregunta guardada. ¿Quieres agregar otra?");
+  }
+
+  function submitSurveyPrompt() {
+    const prompt = textInput.trim();
+    if (!prompt || !pendingSurveyKind) return;
+    push("user", prompt);
+    setTextInput("");
+    if (pendingSurveyKind === "multiple") {
+      setPendingSurveyPrompt(prompt);
+      setSurveySubStep("options");
+      push("assistant", "Escribe las opciones. Hacen falta al menos dos.");
+      return;
+    }
+    rememberSurveyQuestion(prompt, []);
+  }
+
+  function addSurveyOption() {
+    const option = textInput.trim();
+    if (!option || pendingOptions.length >= 12) return;
+    const next = [...pendingOptions, option];
+    setPendingOptions(next);
+    setTextInput("");
+    push("user", option);
+    push(
+      "assistant",
+      next.length >= 2
+        ? "Opción guardada. Puedes agregar otra o terminar la pregunta."
+        : "Opción guardada. Escribe otra opción.",
+    );
+  }
+
+  function finishSurveyOptions() {
+    const typed = textInput.trim();
+    const options = typed ? [...pendingOptions, typed] : pendingOptions;
+    if (!pendingSurveyPrompt || options.length < 2) return;
+    if (typed) push("user", typed);
+    rememberSurveyQuestion(pendingSurveyPrompt, options);
+  }
+
+  function addAnotherSurveyQuestion() {
+    setSurveySubStep("kind");
+    setPendingSurveyKind(null);
+    setPendingSurveyPrompt("");
+    setPendingOptions([]);
+    setTextInput("");
+    push("assistant", "¿Qué tipo de pregunta quieres agregar?");
+  }
+
+  function finishSurvey() {
     setStep("confirm");
     push(
       "assistant",
-      mode === "edit"
-        ? "Listo. Revisa el resumen y confirma para guardar los cambios."
+      draft.surveyQuestions.length
+        ? "Listo. Revisa el resumen y confirma para crear el taller con su encuesta."
         : "Listo. Revisa el resumen y confirma para crear el taller.",
     );
   }
@@ -466,6 +589,19 @@ export function WorkshopsAssistant({
           simbologia: stepItem.simbologia.trim(),
         }))
         .filter((stepItem) => stepItem.title),
+      surveyQuestions: draft.surveyQuestions
+        .map((question) => ({
+          kind: question.kind,
+          prompt: question.prompt.trim(),
+          options:
+            question.kind === "multiple"
+              ? question.options.map((option) => option.trim()).filter(Boolean)
+              : [],
+        }))
+        .filter(
+          (question) =>
+            question.prompt && (question.kind !== "multiple" || question.options.length >= 2),
+        ),
     };
 
     const ok =
@@ -613,6 +749,26 @@ export function WorkshopsAssistant({
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {mode === "create" ? (
+                <>
+                  <p className="mt-2 text-xs text-[color:var(--muted)]">
+                    {draft.surveyQuestions.length
+                      ? `Encuesta: ${draft.surveyQuestions.length} ${
+                          draft.surveyQuestions.length === 1 ? "pregunta" : "preguntas"
+                        }`
+                      : "Sin encuesta"}
+                  </p>
+                  {draft.surveyQuestions.length ? (
+                    <ul className="mt-1 space-y-1 text-xs text-[color:var(--muted)]">
+                      {draft.surveyQuestions.map((question, index) => (
+                        <li key={`${question.prompt}-${index}`} className="break-words [overflow-wrap:anywhere]">
+                          {index + 1}. {question.prompt}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
               ) : null}
             </div>
           ) : null}
@@ -937,6 +1093,130 @@ export function WorkshopsAssistant({
                     className="bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white"
                   >
                     Terminar pasos
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {step === "survey" ? (
+            <div className="space-y-2">
+              {surveySubStep === "offer" ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={startSurvey}
+                    className="bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white"
+                  >
+                    Crear encuesta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={skipSurvey}
+                    className="border border-[color:var(--line)] px-3 py-2 text-xs font-semibold"
+                  >
+                    Saltar encuesta
+                  </button>
+                </div>
+              ) : null}
+
+              {surveySubStep === "kind" ? (
+                <div className="flex flex-wrap gap-2">
+                  {SURVEY_KIND_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => chooseSurveyKind(option.value)}
+                      className="border border-[color:var(--line)] px-3 py-2 text-xs font-semibold"
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {surveySubStep === "prompt" ? (
+                <div className="flex gap-2">
+                  <AutoGrowTextarea
+                    value={textInput}
+                    onChange={setTextInput}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        submitSurveyPrompt();
+                      }
+                    }}
+                    placeholder="Pregunta de la encuesta"
+                    ariaLabel="Pregunta de la encuesta"
+                    className="min-w-0 flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={submitSurveyPrompt}
+                    disabled={!textInput.trim()}
+                    className="bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              ) : null}
+
+              {surveySubStep === "options" ? (
+                <div className="space-y-2">
+                  {pendingOptions.length ? (
+                    <p className="break-words text-xs text-[color:var(--muted)] [overflow-wrap:anywhere]">
+                      Opciones: {pendingOptions.join(" · ")}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    <AutoGrowTextarea
+                      value={textInput}
+                      onChange={setTextInput}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" && !event.shiftKey) {
+                          event.preventDefault();
+                          addSurveyOption();
+                        }
+                      }}
+                      placeholder={`Opción ${pendingOptions.length + 1}`}
+                      ariaLabel="Opción de la encuesta"
+                      className="min-w-0 flex-1 border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={addSurveyOption}
+                      disabled={!textInput.trim() || pendingOptions.length >= 12}
+                      className="border border-[color:var(--line)] px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                    >
+                      Agregar opción
+                    </button>
+                    <button
+                      type="button"
+                      onClick={finishSurveyOptions}
+                      disabled={pendingOptions.length + (textInput.trim() ? 1 : 0) < 2}
+                      className="bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      Terminar pregunta
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {surveySubStep === "choice" ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={addAnotherSurveyQuestion}
+                    className="border border-[color:var(--line)] px-3 py-2 text-xs font-semibold"
+                  >
+                    Agregar otra pregunta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={finishSurvey}
+                    className="bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white"
+                  >
+                    Terminar encuesta
                   </button>
                 </div>
               ) : null}
