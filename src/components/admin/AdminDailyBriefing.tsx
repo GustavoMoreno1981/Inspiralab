@@ -555,10 +555,10 @@ export function AdminDailyBriefing({
             “{dailyQuote.text}” — {dailyQuote.author}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
           <Link
             href="/admin/tareas"
-            className="border border-[color:var(--line)] bg-white px-3 py-2 text-xs font-semibold"
+            className="border border-[color:var(--line)] bg-white px-3 py-2 text-center text-xs font-semibold"
           >
             {t.briefing.viewTasks}
           </Link>
@@ -632,7 +632,7 @@ export function AdminDailyBriefing({
                         const note = latestNote(activity);
                         return (
                           <li key={activity.id}>
-                            <p className="text-sm font-semibold text-[color:var(--ink)]">
+                            <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                               {activity.title}
                             </p>
                             <p className="text-xs text-[color:var(--muted)]">
@@ -672,7 +672,7 @@ export function AdminDailyBriefing({
                         const note = latestNote(activity);
                         return (
                           <li key={activity.id}>
-                            <p className="text-sm font-semibold text-[color:var(--ink)]">
+                            <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                               {activity.title}
                             </p>
                             {partners.length > 0 ? (
@@ -710,7 +710,7 @@ export function AdminDailyBriefing({
                         const link = reviewLink(activity);
                         return (
                           <li key={activity.id}>
-                            <p className="text-sm font-semibold text-[color:var(--ink)]">
+                            <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                               {activity.title}
                             </p>
                             <p className="text-xs text-[color:var(--muted)]">

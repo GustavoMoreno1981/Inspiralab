@@ -8,6 +8,7 @@ export const adminEs: AdminDictionary = {
     close: "Cerrar",
     logout: "Salir",
     panel: "Panel",
+    menu: "Menú",
     viewSite: "Ver sitio",
     bitacora: "Bitácora",
     bitacoraUrl: "URL de la bitácora",

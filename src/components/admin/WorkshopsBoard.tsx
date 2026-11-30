@@ -1191,8 +1191,8 @@ export function WorkshopsBoard() {
                           <span className="mt-1 text-xs font-semibold text-[color:var(--muted)]">
                             {expanded ? "▾" : "▸"}
                           </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="break-words font-[family-name:var(--font-display)] text-base font-bold text-[color:var(--ink)] [overflow-wrap:anywhere]">
+                          <div className="flex-1">
+                            <p className="whitespace-nowrap font-[family-name:var(--font-display)] text-base font-bold text-[color:var(--ink)]">
                               {workshop.title || `Taller ${wIndex + 1}`}
                             </p>
                             <p className="break-words text-xs text-[color:var(--muted)] [overflow-wrap:anywhere]">

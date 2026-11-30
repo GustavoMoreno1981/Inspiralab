@@ -17,6 +17,18 @@ import {
 import type { AdminModule, SessionRole } from "@/lib/auth/session";
 import { emptyBoard as emptyTasksBoard, type TasksBoard } from "@/lib/tasks/types";
 
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+      {open ? (
+        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      ) : (
+        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
 function SettingsIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
@@ -158,6 +170,16 @@ export function AdminDashboard() {
   const [tasksBoard, setTasksBoard] = useState<TasksBoard | null>(null);
   const [accounting, setAccounting] = useState<AccountingBoard>(emptyAccountingBoard());
   const [opsLoading, setOpsLoading] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     void fetch("/api/auth/me", { cache: "no-store" })
@@ -253,18 +275,18 @@ export function AdminDashboard() {
 
   return (
     <div className="flex min-h-[100svh] flex-col bg-[color:var(--mist)]">
-      <header className="border-b border-[color:var(--line)] bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5 md:px-8">
-          <div>
+      <header className="sticky top-0 z-30 border-b border-[color:var(--line)] bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-5">
+          <div className="min-w-0">
             <p className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--accent)]">
               Inspiralab
             </p>
-            <p className="text-sm text-[color:var(--muted)]">
+            <p className="hidden truncate text-sm text-[color:var(--muted)] md:block">
               {t.common.adminPanel}
               {me?.name ? ` · ${me.name}` : ""} · {roleLabel}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 md:flex">
             <AdminLanguageSwitcher />
             <Link
               href="/"
@@ -310,22 +332,140 @@ export function AdminDashboard() {
               {t.common.logout}
             </button>
           </div>
+          <div className="flex items-center gap-2 md:hidden">
+            <NotificationBell tasksBoard={tasksBoard} loading={opsLoading} />
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              className="inline-flex items-center justify-center border border-[color:var(--line)] px-2.5 py-2 text-[color:var(--ink)]"
+              aria-expanded={menuOpen}
+              aria-controls="admin-mobile-menu"
+              aria-label={menuOpen ? t.common.close : t.common.menu}
+            >
+              <MenuIcon open={menuOpen} />
+            </button>
+          </div>
         </div>
+        {menuOpen ? (
+          <nav
+            id="admin-mobile-menu"
+            className="max-h-[calc(100svh-3.5rem)] overflow-y-auto border-t border-[color:var(--line)] bg-white px-4 py-4 md:hidden"
+          >
+            <p className="break-words text-sm text-[color:var(--muted)] [overflow-wrap:anywhere]">
+              {t.common.adminPanel}
+              {me?.name ? ` · ${me.name}` : ""} · {roleLabel}
+            </p>
+            <div className="mt-4">
+              <AdminLanguageSwitcher />
+            </div>
+            <div className="mt-4 flex flex-col gap-2">
+              {modules.includes("sitio") ? (
+                <Link href="/admin/sitio" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+                  {t.dashboard.editSite}
+                </Link>
+              ) : null}
+              {canTalleres ? (
+                <Link href="/admin/talleres" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+                  {t.dashboard.workshops}
+                </Link>
+              ) : null}
+              {canCronograma ? (
+                <Link href="/admin/cronograma" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+                  {t.dashboard.schedule}
+                </Link>
+              ) : null}
+              {canSeguimiento ? (
+                <Link href="/admin/seguimiento-talleres" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+                  {t.dashboard.followUp}
+                </Link>
+              ) : null}
+              {modules.includes("tareas") ? (
+                <Link href="/admin/tareas" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+                  {t.dashboard.tasks}
+                </Link>
+              ) : null}
+              {canBilling && !isAdmin ? (
+                <Link href="/admin/cuentas-cobro" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+                  {t.dashboard.billing}
+                </Link>
+              ) : null}
+              {canAccounting ? (
+                <Link href="/admin/contabilidad" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+                  {t.dashboard.accounting}
+                </Link>
+              ) : null}
+              <Link href="/" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+                {t.common.viewSite}
+              </Link>
+              {bitacoraUrl.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    openBitacora();
+                  }}
+                  className="border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
+                >
+                  {t.common.bitacora}
+                </button>
+              ) : isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setPasswordsOpen(true);
+                  }}
+                  className="border border-dashed border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold text-[color:var(--muted)]"
+                >
+                  {t.common.bitacora}
+                </button>
+              ) : null}
+              {isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setPasswordsOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
+                >
+                  <SettingsIcon />
+                  {t.common.settingsTitle}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="border border-[color:var(--line)] px-3 py-3 text-left text-sm font-semibold"
+              >
+                {t.common.logout}
+              </button>
+            </div>
+          </nav>
+        ) : null}
       </header>
+      {menuOpen ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-20 bg-black/40 md:hidden"
+          aria-label={t.common.close}
+          onClick={() => setMenuOpen(false)}
+        />
+      ) : null}
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-12 pb-16 md:px-8 md:py-16">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold text-[color:var(--ink)] md:text-4xl">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 pb-12 md:px-8 md:py-16">
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)] md:text-4xl">
           {t.dashboard.whatToDo}
         </h1>
         <p className="mt-3 max-w-xl text-base text-[color:var(--muted)]">
           {canAccounting ? t.dashboard.fullAccess : t.dashboard.limitedAccess}
         </p>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 md:mt-10 md:gap-5">
           {modules.includes("sitio") && (
             <Link
               href="/admin/sitio"
-              className="group flex flex-col items-start gap-5 border border-[color:var(--line)] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)]"
+              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
             >
               <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
                 <EditSiteIcon />
@@ -344,7 +484,7 @@ export function AdminDashboard() {
           {canTalleres && (
             <Link
               href="/admin/talleres"
-              className="group flex flex-col items-start gap-5 border border-[color:var(--line)] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)]"
+              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
             >
               <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
                 <WorkshopsIcon />
@@ -363,7 +503,7 @@ export function AdminDashboard() {
           {canCronograma && (
             <Link
               href="/admin/cronograma"
-              className="group flex flex-col items-start gap-5 border border-[color:var(--line)] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)]"
+              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
             >
               <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
                 <ScheduleIcon />
@@ -382,7 +522,7 @@ export function AdminDashboard() {
           {canSeguimiento && (
             <Link
               href="/admin/seguimiento-talleres"
-              className="group flex flex-col items-start gap-5 border border-[color:var(--line)] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)]"
+              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
             >
               <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
                 <FollowUpIcon />
@@ -401,7 +541,7 @@ export function AdminDashboard() {
           {modules.includes("tareas") && (
             <Link
               href="/admin/tareas"
-              className="group flex flex-col items-start gap-5 border border-[color:var(--line)] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)]"
+              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
             >
               <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
                 <TasksIcon />
@@ -420,7 +560,7 @@ export function AdminDashboard() {
           {canBilling && !isAdmin && (
             <Link
               href="/admin/cuentas-cobro"
-              className="group flex flex-col items-start gap-5 border border-[color:var(--line)] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)]"
+              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
             >
               <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
                 <BillingIcon />
@@ -439,7 +579,7 @@ export function AdminDashboard() {
           {canAccounting && (
             <Link
               href="/admin/contabilidad"
-              className="group flex flex-col items-start gap-5 border border-[color:var(--line)] bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)]"
+              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
             >
               <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
                 <AccountingIcon />

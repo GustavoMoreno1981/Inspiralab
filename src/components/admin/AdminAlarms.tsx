@@ -265,7 +265,7 @@ export function AdminAlarms({
               : ` ${t.alarms.allClear}`}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs font-semibold">
+        <div className="grid w-full grid-cols-2 gap-2 text-xs font-semibold sm:flex sm:w-auto sm:flex-wrap">
           {(
             [
               ["red", counts.red],
@@ -279,7 +279,7 @@ export function AdminAlarms({
               key={level}
               type="button"
               onClick={() => setFilter(level)}
-              className="inline-flex items-center gap-1.5 border border-[color:var(--line)] bg-white px-2.5 py-1.5 text-[color:var(--muted)] transition hover:border-[color:var(--ink)] hover:text-[color:var(--ink)]"
+              className="flex items-center gap-1.5 border border-[color:var(--line)] bg-white px-2.5 py-2 text-left text-[color:var(--muted)] transition hover:border-[color:var(--ink)] hover:text-[color:var(--ink)]"
               title={formatAdmin(t.alarms.viewTasksTitle, {
                 label: levelLabels[level].label,
               })}
@@ -291,7 +291,7 @@ export function AdminAlarms({
           <button
             type="button"
             onClick={() => setFilter("pending_review")}
-            className="inline-flex items-center gap-1.5 border border-[color:var(--line)] bg-white px-2.5 py-1.5 text-[color:var(--muted)] transition hover:border-[color:var(--ink)] hover:text-[color:var(--ink)]"
+            className="flex items-center gap-1.5 border border-[color:var(--line)] bg-white px-2.5 py-2 text-left text-[color:var(--muted)] transition hover:border-[color:var(--ink)] hover:text-[color:var(--ink)]"
             title={t.alarms.pendingReviewTitle}
           >
             <SemaphoreDot level="yellow" label={t.alarms.reasons.pending_review} size="sm" />
@@ -549,7 +549,7 @@ function TaskAlarmRow({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/admin/tareas?actividad=${encodeURIComponent(alarm.activityId)}`}
-              className="font-semibold text-[color:var(--ink)] underline-offset-2 hover:text-[color:var(--accent)] hover:underline"
+              className="break-words font-semibold text-[color:var(--ink)] underline-offset-2 [overflow-wrap:anywhere] hover:text-[color:var(--accent)] hover:underline"
             >
               {alarm.title.trim() || t.private.lockedPrivate}
             </Link>

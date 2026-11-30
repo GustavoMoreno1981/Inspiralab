@@ -2351,74 +2351,162 @@ export function TasksBoard() {
                             className="border border-[color:var(--line)] bg-white"
                           >
                             <div className="p-4 md:p-5">
-                              <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div className="min-w-0 flex-1 space-y-3">
-                                  <div className="flex flex-wrap items-start gap-2">
-                                    <TaskSemaphore color={statusColor.bg} />
-                                    <AutoGrowTextarea
-                                      ariaLabel={t.common.title}
-                                      defaultValue={str(activity.title)}
-                                      key={`activity-title-${activity.id}-${activity.updatedAt}`}
-                                      onBlur={(e) => {
-                                        const title = e.target.value.trim();
-                                        if (!title) {
-                                          e.target.value = activity.title;
-                                          toast.error(t.tasks.toast.titleRequired);
-                                          return;
-                                        }
-                                        if (title !== activity.title) {
-                                          updateActivity(
-                                            activity.id,
-                                            { title },
-                                            t.common.saved,
-                                          );
-                                        }
-                                      }}
-                                      className="min-w-0 flex-1 border border-transparent bg-transparent px-1 font-[family-name:var(--font-display)] text-lg font-bold outline-none hover:border-[color:var(--line)] focus:border-[color:var(--accent)]"
+                              <div className="flex flex-col gap-3">
+                                <div className="flex items-center gap-2">
+                                  <TaskSemaphore color={statusColor.bg} />
+                                  <input
+                                    aria-label={t.common.title}
+                                    defaultValue={str(activity.title)}
+                                    key={`activity-title-${activity.id}-${activity.updatedAt}`}
+                                    onBlur={(e) => {
+                                      const title = e.target.value.trim();
+                                      if (!title) {
+                                        e.target.value = activity.title;
+                                        toast.error(t.tasks.toast.titleRequired);
+                                        return;
+                                      }
+                                      if (title !== activity.title) {
+                                        updateActivity(
+                                          activity.id,
+                                          { title },
+                                          t.common.saved,
+                                        );
+                                      }
+                                    }}
+                                    className="min-w-0 flex-1 border border-transparent bg-transparent px-1 font-[family-name:var(--font-display)] text-lg font-bold outline-none hover:border-[color:var(--line)] focus:border-[color:var(--accent)]"
+                                  />
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                                    style={{
+                                      backgroundColor: statusColor.bg,
+                                      color: statusColor.text,
+                                    }}
+                                  >
+                                    {statusColor.label}
+                                  </span>
+                                  <span
+                                    className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${bankPriorityClass(normalizeBankPriority(activity.priority), true)}`}
+                                  >
+                                    {bankPriorityLabel(normalizeBankPriority(activity.priority))}
+                                  </span>
+                                  {activity.visibility === "private" ? (
+                                    <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-[#1e293b] text-white">
+                                      {t.common.private}
+                                    </span>
+                                  ) : null}
+                                  {assignees.length > 0 ? (
+                                    <div
+                                      className="flex items-center gap-2"
+                                      title={assignees.map((m) => m.name).join(", ")}
+                                    >
+                                      {assignees.slice(0, 4).map((member) => (
+                                        <RemovableAssigneeAvatar
+                                          key={member.id}
+                                          member={member}
+                                          canRemove={assignees.length > 1}
+                                          removeTitle={`${t.common.remove} ${member.name}`}
+                                          onRemove={() =>
+                                            toggleActivityAssignee(activity.id, member.id)
+                                          }
+                                        />
+                                      ))}
+                                      {assignees.length > 4 ? (
+                                        <span className="text-[10px] font-semibold text-[color:var(--muted)]">
+                                          +{assignees.length - 4}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  ) : null}
+                                  {activity.visibility === "private" &&
+                                  isPrivateContentVisible(
+                                    "activity",
+                                    activity.id,
+                                    Boolean(activity.title.trim() || activity.objective?.trim()),
+                                  ) ? (
+                                    <PrivateLockButton
+                                      locked={false}
+                                      onClick={() => relockPrivateItem("activity", activity.id)}
+                                      label={t.private.lockAgain}
                                     />
-                                    <span
-                                      className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                                      style={{
-                                        backgroundColor: statusColor.bg,
-                                        color: statusColor.text,
-                                      }}
+                                  ) : null}
+                                  <button
+                                    type="button"
+                                    disabled={!canComplete}
+                                    title={
+                                      canComplete
+                                        ? "Agregar URLs de entrega"
+                                        : "Cambia el estado a Terminada para activar"
+                                    }
+                                    onClick={() => openDeliveryModal(activity)}
+                                    className={`px-3 py-1.5 text-xs font-semibold ${
+                                      canComplete
+                                        ? "bg-[color:var(--accent)] text-white"
+                                        : "cursor-not-allowed border border-[color:var(--line)] text-[color:var(--muted)] opacity-50"
+                                    }`}
+                                  >
+                                    {t.tasks.deliveryUrls}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setNotesOpenId(
+                                        notesOpenId === activity.id ? null : activity.id,
+                                      )
+                                    }
+                                    className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
+                                  >
+                                    {t.tasks.notes} ({(activity.notes || []).length})
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (activity.status !== "pending_review") {
+                                        setActivityStatus(activity.id, "pending_review");
+                                      } else {
+                                        setReviewModalActivityId(activity.id);
+                                      }
+                                    }}
+                                    className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
+                                  >
+                                    {t.tasks.notifyReview}
+                                  </button>
+                                  {(activity.reviewMessages || []).length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setReviewHistoryOpenId(
+                                          reviewHistoryOpenId === activity.id
+                                            ? null
+                                            : activity.id,
+                                        )
+                                      }
+                                      className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
                                     >
-                                      {statusColor.label}
-                                    </span>
-                                    <span
-                                      className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${bankPriorityClass(normalizeBankPriority(activity.priority), true)}`}
-                                    >
-                                      {bankPriorityLabel(normalizeBankPriority(activity.priority))}
-                                    </span>
-                                    {activity.visibility === "private" ? (
-                                      <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-[#1e293b] text-white">
-                                        {t.common.private}
-                                      </span>
-                                    ) : null}
-                                    {assignees.length > 0 ? (
-                                      <div
-                                        className="flex items-center gap-2"
-                                        title={assignees.map((m) => m.name).join(", ")}
-                                      >
-                                        {assignees.slice(0, 4).map((member) => (
-                                          <RemovableAssigneeAvatar
-                                            key={member.id}
-                                            member={member}
-                                            canRemove={assignees.length > 1}
-                                            removeTitle={`${t.common.remove} ${member.name}`}
-                                            onRemove={() =>
-                                              toggleActivityAssignee(activity.id, member.id)
-                                            }
-                                          />
-                                        ))}
-                                        {assignees.length > 4 ? (
-                                          <span className="text-[10px] font-semibold text-[color:var(--muted)]">
-                                            +{assignees.length - 4}
-                                          </span>
-                                        ) : null}
-                                      </div>
-                                    ) : null}
-                                  </div>
+                                      {t.tasks.reviewMessages} ({(activity.reviewMessages || []).length})
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedActivityId(expanded ? null : activity.id)
+                                    }
+                                    className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
+                                  >
+                                    {activity.tasks.length
+                                      ? `${t.tasks.tasksSection} (${activity.tasks.length})`
+                                      : `${t.common.add} ${t.tasks.tasksSection.toLowerCase()}`}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeActivity(activity.id)}
+                                    className="text-xs font-semibold text-[color:var(--accent)]"
+                                  >
+                                    {t.common.delete}
+                                  </button>
+                                </div>
+                                <div className="space-y-3">
                                   <div className="flex flex-wrap gap-2">
                                     {(
                                       [
@@ -2731,95 +2819,6 @@ export function TasksBoard() {
                                     </div>
                                   )}
                                 </div>
-
-                                <div className="flex flex-wrap gap-2">
-                                  {activity.visibility === "private" &&
-                                  isPrivateContentVisible(
-                                    "activity",
-                                    activity.id,
-                                    Boolean(activity.title.trim() || activity.objective?.trim()),
-                                  ) ? (
-                                    <PrivateLockButton
-                                      locked={false}
-                                      onClick={() => relockPrivateItem("activity", activity.id)}
-                                      label={t.private.lockAgain}
-                                    />
-                                  ) : null}
-                                  <button
-                                    type="button"
-                                    disabled={!canComplete}
-                                    title={
-                                      canComplete
-                                        ? "Agregar URLs de entrega"
-                                        : "Cambia el estado a Terminada para activar"
-                                    }
-                                    onClick={() => openDeliveryModal(activity)}
-                                    className={`px-3 py-1.5 text-xs font-semibold ${
-                                      canComplete
-                                        ? "bg-[color:var(--accent)] text-white"
-                                        : "cursor-not-allowed border border-[color:var(--line)] text-[color:var(--muted)] opacity-50"
-                                    }`}
-                                  >
-                                    {t.tasks.deliveryUrls}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setNotesOpenId(
-                                        notesOpenId === activity.id ? null : activity.id,
-                                      )
-                                    }
-                                    className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
-                                  >
-                                    {t.tasks.notes} ({(activity.notes || []).length})
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (activity.status !== "pending_review") {
-                                        setActivityStatus(activity.id, "pending_review");
-                                      } else {
-                                        setReviewModalActivityId(activity.id);
-                                      }
-                                    }}
-                                    className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
-                                  >
-                                    {t.tasks.notifyReview}
-                                  </button>
-                                  {(activity.reviewMessages || []).length > 0 && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setReviewHistoryOpenId(
-                                          reviewHistoryOpenId === activity.id
-                                            ? null
-                                            : activity.id,
-                                        )
-                                      }
-                                      className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
-                                    >
-                                      {t.tasks.reviewMessages} ({(activity.reviewMessages || []).length})
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setExpandedActivityId(expanded ? null : activity.id)
-                                    }
-                                    className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
-                                  >
-                                    {activity.tasks.length
-                                      ? `${t.tasks.tasksSection} (${activity.tasks.length})`
-                                      : `${t.common.add} ${t.tasks.tasksSection.toLowerCase()}`}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => removeActivity(activity.id)}
-                                    className="text-xs font-semibold text-[color:var(--accent)]"
-                                  >
-                                    {t.common.delete}
-                                  </button>
-                                </div>
                               </div>
                             </div>
 
@@ -2969,8 +2968,8 @@ export function TasksBoard() {
                                         } ${isDragOverTask ? "ring-2 ring-[color:var(--accent)]" : ""}`}
                                       >
                                         <div className="space-y-2 p-3">
-                                          <div className="flex flex-wrap items-start justify-between gap-3">
-                                            <div className="flex min-w-0 flex-1 items-start gap-1">
+                                          <div className="flex flex-col gap-2">
+                                            <div className="flex items-center gap-1">
                                               <DragHandle
                                                 label={`Reordenar tarea ${task.title || "sin título"}`}
                                                 onDragStart={(event) => {
@@ -2983,8 +2982,8 @@ export function TasksBoard() {
                                                   setDragOverTaskId(null);
                                                 }}
                                               />
-                                            <AutoGrowTextarea
-                                              ariaLabel="Título de la tarea"
+                                            <input
+                                              aria-label="Título de la tarea"
                                               defaultValue={str(task.title)}
                                               key={`task-title-${task.id}-${task.status}-${task.url}-${task.objective}`}
                                               onBlur={(e) => {
@@ -3012,7 +3011,7 @@ export function TasksBoard() {
                                               }`}
                                             />
                                             </div>
-                                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
                                               <select
                                                 aria-label={t.tasks.statusTask}
                                                 value={str(task.status) || "waiting"}
@@ -3153,8 +3152,8 @@ export function TasksBoard() {
                                                       : ""
                                                   }`}
                                                 >
-                                                  <div className="flex flex-wrap items-start justify-between gap-3">
-                                                    <div className="flex min-w-0 flex-1 items-start gap-1">
+                                                  <div className="flex flex-col gap-2">
+                                                    <div className="flex items-center gap-1">
                                                       <DragHandle
                                                         label={`Reordenar subtarea ${subtask.title || "sin título"}`}
                                                         onDragStart={(event) => {
@@ -3170,8 +3169,8 @@ export function TasksBoard() {
                                                           setDragOverSubtaskId(null);
                                                         }}
                                                       />
-                                                    <AutoGrowTextarea
-                                                      ariaLabel="Título de la subtarea"
+                                                    <input
+                                                      aria-label="Título de la subtarea"
                                                       defaultValue={str(subtask.title)}
                                                       key={`sub-title-${subtask.id}-${subtask.status}-${subtask.url}-${subtask.objective}`}
                                                       onBlur={(e) => {
@@ -3200,7 +3199,7 @@ export function TasksBoard() {
                                                       }`}
                                                     />
                                                     </div>
-                                                    <div className="flex shrink-0 items-center gap-2">
+                                                    <div className="flex flex-wrap items-center gap-2">
                                                       <select
                                                         aria-label={t.tasks.statusSubtask}
                                                         value={str(subtask.status) || "waiting"}

@@ -8,6 +8,7 @@ export type AdminDictionary = {
     close: string;
     logout: string;
     panel: string;
+    menu: string;
     viewSite: string;
     bitacora: string;
     bitacoraUrl: string;
