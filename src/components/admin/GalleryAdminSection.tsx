@@ -4,48 +4,11 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import type { Dictionary, Locale, SiteContent } from "@/lib/i18n/dictionaries";
 import { createWorkshopId } from "@/lib/media/youtube";
 import { useToast } from "@/components/admin/AdminToast";
-
-function Field({
-  label,
-  value,
-  onChange,
-  multiline = false,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  multiline?: boolean;
-  placeholder?: string;
-}) {
-  return (
-    <label className="block space-y-1.5">
-      <span className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">
-        {label}
-      </span>
-      {multiline ? (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          placeholder={placeholder}
-          className="w-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
-        />
-      ) : (
-        <input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="w-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
-        />
-      )}
-    </label>
-  );
-}
+import { BilingualField } from "@/components/admin/BilingualField";
+import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
 
 type Props = {
   content: SiteContent;
-  locale: Locale;
   setContent: Dispatch<SetStateAction<SiteContent | null>>;
 };
 
@@ -66,10 +29,17 @@ function updateOne(
   return next;
 }
 
-export function GalleryAdminSection({ content, locale, setContent }: Props) {
-  const t = content[locale];
+export function GalleryAdminSection({ content, setContent }: Props) {
+  const { t } = useAdminLanguage();
+  const copy = t.siteEditor;
   const toast = useToast();
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const es = content.es;
+  const en = content.en;
+
+  function write(locale: Locale, apply: (dict: Dictionary) => void) {
+    setContent((prev) => (prev ? updateOne(prev, locale, apply) : prev));
+  }
 
   async function uploadImage(itemId: string, file: File) {
     setUploadingId(itemId);
@@ -78,7 +48,7 @@ export function GalleryAdminSection({ content, locale, setContent }: Props) {
       form.append("file", file);
       const res = await fetch("/api/upload", { method: "POST", body: form });
       if (!res.ok) {
-        toast.error(locale === "es" ? "Error al subir la imagen" : "Image upload failed");
+        toast.error(copy.uploadError);
         return;
       }
       const data = (await res.json()) as { url: string };
@@ -90,7 +60,7 @@ export function GalleryAdminSection({ content, locale, setContent }: Props) {
             })
           : prev,
       );
-      toast.success(locale === "es" ? "Imagen de galería actualizada" : "Gallery image updated");
+      toast.success(copy.uploadOk);
     } finally {
       setUploadingId(null);
     }
@@ -118,11 +88,7 @@ export function GalleryAdminSection({ content, locale, setContent }: Props) {
   }
 
   function removeItem(itemId: string) {
-    const msg =
-      locale === "es"
-        ? "¿Eliminar esta imagen de la galería?"
-        : "Delete this gallery image?";
-    if (!window.confirm(msg)) return;
+    if (!window.confirm(copy.deleteConfirm)) return;
     setContent((prev) =>
       prev
         ? updateBoth(prev, (dict) => {
@@ -133,151 +99,145 @@ export function GalleryAdminSection({ content, locale, setContent }: Props) {
   }
 
   return (
-    <section className="border border-[color:var(--line)] bg-white p-5 md:p-6">
+    <section className="min-w-0 border border-[color:var(--line)] bg-white p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-          Gallery / Galería
+          {copy.sections.gallery}
         </h2>
         <button
           type="button"
           onClick={addItem}
           className="bg-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-white"
         >
-          {locale === "es" ? "+ Agregar imagen" : "+ Add image"}
+          {copy.addImage}
         </button>
       </div>
 
       <div className="mt-5 grid gap-4">
-        <Field
-          label="eyebrow"
-          value={t.gallery.eyebrow}
-          onChange={(value) =>
-            setContent((prev) =>
-              prev
-                ? updateOne(prev, locale, (dict) => {
-                    dict.gallery.eyebrow = value;
-                  })
-                : prev,
-            )
-          }
+        <BilingualField
+          label={copy.labels.eyebrow}
+          es={es.gallery.eyebrow}
+          en={en.gallery.eyebrow}
+          onEs={(value) => write("es", (dict) => { dict.gallery.eyebrow = value; })}
+          onEn={(value) => write("en", (dict) => { dict.gallery.eyebrow = value; })}
         />
-        <Field
-          label="title"
-          value={t.gallery.title}
+        <BilingualField
+          label={copy.labels.title}
+          es={es.gallery.title}
+          en={en.gallery.title}
           multiline
-          onChange={(value) =>
-            setContent((prev) =>
-              prev
-                ? updateOne(prev, locale, (dict) => {
-                    dict.gallery.title = value;
-                  })
-                : prev,
-            )
-          }
+          onEs={(value) => write("es", (dict) => { dict.gallery.title = value; })}
+          onEn={(value) => write("en", (dict) => { dict.gallery.title = value; })}
         />
-        <Field
-          label="body"
-          value={t.gallery.body}
+        <BilingualField
+          label={copy.labels.body}
+          es={es.gallery.body}
+          en={en.gallery.body}
           multiline
-          onChange={(value) =>
-            setContent((prev) =>
-              prev
-                ? updateOne(prev, locale, (dict) => {
-                    dict.gallery.body = value;
-                  })
-                : prev,
-            )
-          }
+          onEs={(value) => write("es", (dict) => { dict.gallery.body = value; })}
+          onEn={(value) => write("en", (dict) => { dict.gallery.body = value; })}
         />
 
-        {t.gallery.items.map((item, index) => (
-          <div key={item.id || index} className="grid gap-3 border border-[color:var(--line)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-[color:var(--muted)]">
-                {locale === "es" ? `Imagen ${index + 1}` : `Image ${index + 1}`}
-              </p>
-              <button
-                type="button"
-                onClick={() => removeItem(item.id)}
-                className="border border-[color:var(--accent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--accent)]"
-              >
-                {locale === "es" ? "Eliminar" : "Delete"}
-              </button>
-            </div>
-
-            <Field
-              label={locale === "es" ? "Etiqueta" : "Label"}
-              value={item.label}
-              onChange={(value) =>
-                setContent((prev) =>
-                  prev
-                    ? updateOne(prev, locale, (dict) => {
-                        const entry = dict.gallery.items.find((g) => g.id === item.id);
-                        if (entry) entry.label = value;
-                      })
-                    : prev,
-                )
-              }
-            />
-            <Field
-              label="Alt"
-              value={item.alt}
-              onChange={(value) =>
-                setContent((prev) =>
-                  prev
-                    ? updateOne(prev, locale, (dict) => {
-                        const entry = dict.gallery.items.find((g) => g.id === item.id);
-                        if (entry) entry.alt = value;
-                      })
-                    : prev,
-                )
-              }
-            />
-
-            <div className="space-y-2">
-              <p className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">
-                {locale === "es" ? "Subir imagen" : "Upload image"}
-              </p>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void uploadImage(item.id, file);
-                  e.target.value = "";
-                }}
-                className="block w-full text-xs"
-              />
-              {uploadingId === item.id && (
-                <p className="text-xs text-[color:var(--muted)]">
-                  {locale === "es" ? "Subiendo..." : "Uploading..."}
+        {es.gallery.items.map((item, index) => {
+          const english = en.gallery.items.find((entry) => entry.id === item.id) || en.gallery.items[index];
+          return (
+            <div key={item.id || index} className="grid min-w-0 gap-3 border border-[color:var(--line)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[color:var(--muted)]">
+                  {copy.image.replace("{n}", String(index + 1))}
                 </p>
-              )}
-              {item.image ? (
-                <div className="space-y-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.image} alt="" className="h-32 w-full object-cover" />
-                  <button
-                    type="button"
-                    className="text-xs font-semibold text-[color:var(--accent)]"
-                    onClick={() =>
-                      setContent((prev) =>
-                        prev
-                          ? updateBoth(prev, (dict) => {
-                              const entry = dict.gallery.items.find((g) => g.id === item.id);
-                              if (entry) entry.image = "";
-                            })
-                          : prev,
-                      )
-                    }
-                  >
-                    {locale === "es" ? "Quitar imagen" : "Remove image"}
-                  </button>
-                </div>
-              ) : null}
+                <button
+                  type="button"
+                  onClick={() => removeItem(item.id)}
+                  className="border border-[color:var(--accent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--accent)]"
+                >
+                  {copy.delete}
+                </button>
+              </div>
+
+              <BilingualField
+                label={copy.labels.imageLabel}
+                es={item.label}
+                en={english?.label || ""}
+                onEs={(value) =>
+                  write("es", (dict) => {
+                    const entry = dict.gallery.items.find((galleryItem) => galleryItem.id === item.id);
+                    if (entry) entry.label = value;
+                  })
+                }
+                onEn={(value) =>
+                  write("en", (dict) => {
+                    const entry =
+                      dict.gallery.items.find((galleryItem) => galleryItem.id === item.id) ||
+                      dict.gallery.items[index];
+                    if (entry) entry.label = value;
+                  })
+                }
+              />
+              <BilingualField
+                label={copy.labels.alt}
+                es={item.alt}
+                en={english?.alt || ""}
+                onEs={(value) =>
+                  write("es", (dict) => {
+                    const entry = dict.gallery.items.find((galleryItem) => galleryItem.id === item.id);
+                    if (entry) entry.alt = value;
+                  })
+                }
+                onEn={(value) =>
+                  write("en", (dict) => {
+                    const entry =
+                      dict.gallery.items.find((galleryItem) => galleryItem.id === item.id) ||
+                      dict.gallery.items[index];
+                    if (entry) entry.alt = value;
+                  })
+                }
+              />
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">
+                  {copy.upload}
+                </p>
+                <p className="text-[11px] text-[color:var(--muted)]">{copy.shared}</p>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void uploadImage(item.id, file);
+                    event.target.value = "";
+                  }}
+                  className="block w-full min-w-0 text-xs"
+                />
+                {uploadingId === item.id && (
+                  <p className="text-xs text-[color:var(--muted)]">{copy.uploading}</p>
+                )}
+                {item.image ? (
+                  <div className="space-y-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={item.image} alt="" className="h-32 w-full object-cover" />
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-[color:var(--accent)]"
+                      onClick={() =>
+                        setContent((prev) =>
+                          prev
+                            ? updateBoth(prev, (dict) => {
+                                const entry = dict.gallery.items.find((galleryItem) => galleryItem.id === item.id);
+                                if (entry) entry.image = "";
+                              })
+                            : prev,
+                        )
+                      }
+                    >
+                      {copy.removeImage}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

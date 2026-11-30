@@ -4,14 +4,22 @@ import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
 
 type Props = {
   className?: string;
+  caption?: string;
 };
 
-export function AdminLanguageSwitcher({ className = "" }: Props) {
-  const { locale, setLocale } = useAdminLanguage();
+export function AdminLanguageSwitcher({ className = "", caption }: Props) {
+  const { locale, setLocale, t } = useAdminLanguage();
 
   return (
+    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+      {caption ? (
+        <span className="text-[11px] font-semibold tracking-wide text-[color:var(--muted)] uppercase">
+          {caption}
+        </span>
+      ) : null}
     <div
-      className={`flex items-center gap-1 rounded-sm border border-[color:var(--line)] p-1 font-[family-name:var(--font-display)] text-xs font-semibold ${className}`}
+      className="flex items-center gap-1 rounded-sm border border-[color:var(--line)] bg-white p-1 font-[family-name:var(--font-display)] text-xs font-semibold"
+      aria-label={caption || t.siteEditor.panelLanguage}
     >
       <button
         type="button"
@@ -37,6 +45,7 @@ export function AdminLanguageSwitcher({ className = "" }: Props) {
       >
         ES
       </button>
+    </div>
     </div>
   );
 }

@@ -8,48 +8,41 @@ import { UnsavedChangesReminder } from "@/components/admin/UnsavedChangesReminde
 import { UnsavedLeaveDialog } from "@/components/admin/UnsavedLeaveDialog";
 import { useUnsavedChanges } from "@/components/admin/useUnsavedChanges";
 import { useToast } from "@/components/admin/AdminToast";
+import { BilingualField } from "@/components/admin/BilingualField";
 import type { Dictionary, Locale, SiteContent } from "@/lib/i18n/dictionaries";
 import { AdminLanguageSwitcher } from "@/components/admin/AdminLanguageSwitcher";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
 
-function Field({
+function SharedField({
   label,
+  hint,
   value,
   onChange,
-  multiline = false,
 }: {
   label: string;
+  hint: string;
   value: string;
   onChange: (value: string) => void;
-  multiline?: boolean;
 }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">
+    <label className="block min-w-0 space-y-1.5 border border-[color:var(--line)] bg-[color:var(--mist)]/40 p-3">
+      <span className="text-xs font-semibold tracking-wide text-[color:var(--ink)] uppercase">
         {label}
       </span>
-      {multiline ? (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          className="w-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
-        />
-      ) : (
-        <input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
-        />
-      )}
+      <span className="block text-[11px] text-[color:var(--muted)]">{hint}</span>
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="box-border w-full min-w-0 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+      />
     </label>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border border-[color:var(--line)] bg-white p-5 md:p-6">
+    <section className="min-w-0 border border-[color:var(--line)] bg-white p-4 md:p-6">
       <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
         {title}
       </h2>
@@ -72,7 +65,6 @@ function updateLocale(
 export function AdminEditor() {
   const router = useRouter();
   const { t: ui } = useAdminLanguage();
-  const [locale, setLocale] = useState<Locale>("en");
   const [content, setContent] = useState<SiteContent | null>(null);
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
@@ -166,7 +158,20 @@ export function AdminEditor() {
     return <div className="p-10 text-sm text-[color:var(--muted)]">Cargando editor...</div>;
   }
 
-  const t = content[locale];
+  const es = content.es;
+  const en = content.en;
+  const labels = ui.siteEditor.labels;
+
+  function write(locale: Locale, apply: (dict: Dictionary) => void) {
+    setContent((prev) =>
+      prev
+        ? updateLocale(prev, locale, (dict) => {
+            apply(dict);
+            return dict;
+          })
+        : prev,
+    );
+  }
 
   return (
     <div className="flex min-h-[100svh] min-w-0 flex-col bg-[color:var(--mist)]">
@@ -188,23 +193,7 @@ export function AdminEditor() {
         }
         actions={
           <>
-            <AdminLanguageSwitcher />
-            <div className="flex border border-[color:var(--line)] p-1 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setLocale("es")}
-                className={`px-3 py-1.5 ${locale === "es" ? "bg-[color:var(--accent)] text-white" : ""}`}
-              >
-                ES
-              </button>
-              <button
-                type="button"
-                onClick={() => setLocale("en")}
-                className={`px-3 py-1.5 ${locale === "en" ? "bg-[color:var(--accent)] text-white" : ""}`}
-              >
-                EN
-              </button>
-            </div>
+            <AdminLanguageSwitcher caption={ui.siteEditor.panelLanguage} />
             <button
               type="button"
               onClick={() => requestNavigate("/admin")}
@@ -263,50 +252,41 @@ export function AdminEditor() {
       />
 
       <div className="mx-auto grid w-full min-w-0 max-w-5xl flex-1 gap-5 overflow-x-hidden px-4 py-6 pb-12 md:px-8 md:py-8">
-        <Section title="Navegación">
-          {(Object.keys(t.nav) as Array<keyof typeof t.nav>).map((key) => (
-            <Field
+        <p className="border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]">
+          {ui.siteEditor.contentHint}
+        </p>
+
+        <Section title={ui.siteEditor.sections.nav}>
+          {(Object.keys(es.nav) as Array<keyof typeof es.nav>).map((key) => (
+            <BilingualField
               key={key}
-              label={key}
-              value={t.nav[key]}
-              onChange={(value) =>
-                setContent((prev) =>
-                  prev
-                    ? updateLocale(prev, locale, (dict) => {
-                        dict.nav[key] = value;
-                        return dict;
-                      })
-                    : prev,
-                )
-              }
+              label={labels[key]}
+              es={es.nav[key]}
+              en={en.nav[key]}
+              onEs={(value) => write("es", (dict) => { dict.nav[key] = value; })}
+              onEn={(value) => write("en", (dict) => { dict.nav[key] = value; })}
             />
           ))}
         </Section>
 
-        <Section title="Home / Hero">
-          {(Object.keys(t.hero) as Array<keyof typeof t.hero>)
+        <Section title={ui.siteEditor.sections.hero}>
+          {(Object.keys(es.hero) as Array<keyof typeof es.hero>)
             .filter((key) => key !== "videoUrl")
             .map((key) => (
-              <Field
+              <BilingualField
                 key={key}
-                label={key}
-                value={t.hero[key]}
+                label={labels[key]}
+                es={es.hero[key]}
+                en={en.hero[key]}
                 multiline={key === "subhead"}
-                onChange={(value) =>
-                  setContent((prev) =>
-                    prev
-                      ? updateLocale(prev, locale, (dict) => {
-                          dict.hero[key] = value;
-                          return dict;
-                        })
-                      : prev,
-                  )
-                }
+                onEs={(value) => write("es", (dict) => { dict.hero[key] = value; })}
+                onEn={(value) => write("en", (dict) => { dict.hero[key] = value; })}
               />
             ))}
-          <Field
-            label={locale === "es" ? "URL del video de YouTube" : "YouTube video URL"}
-            value={t.hero.videoUrl || ""}
+          <SharedField
+            label={labels.videoUrl}
+            hint={ui.siteEditor.shared}
+            value={es.hero.videoUrl || ""}
             onChange={(value) =>
               setContent((prev) => {
                 if (!prev) return prev;
@@ -319,234 +299,177 @@ export function AdminEditor() {
           />
         </Section>
 
-        <Section title="About Us">
-          <Field
-            label="eyebrow"
-            value={t.about.eyebrow}
-            onChange={(value) =>
-              setContent((prev) =>
-                prev
-                  ? updateLocale(prev, locale, (dict) => {
-                      dict.about.eyebrow = value;
-                      return dict;
-                    })
-                  : prev,
-              )
-            }
+        <Section title={ui.siteEditor.sections.about}>
+          <BilingualField
+            label={labels.eyebrow}
+            es={es.about.eyebrow}
+            en={en.about.eyebrow}
+            onEs={(value) => write("es", (dict) => { dict.about.eyebrow = value; })}
+            onEn={(value) => write("en", (dict) => { dict.about.eyebrow = value; })}
           />
-          <Field
-            label="title"
-            value={t.about.title}
+          <BilingualField
+            label={labels.title}
+            es={es.about.title}
+            en={en.about.title}
             multiline
-            onChange={(value) =>
-              setContent((prev) =>
-                prev
-                  ? updateLocale(prev, locale, (dict) => {
-                      dict.about.title = value;
-                      return dict;
-                    })
-                  : prev,
-              )
-            }
+            onEs={(value) => write("es", (dict) => { dict.about.title = value; })}
+            onEn={(value) => write("en", (dict) => { dict.about.title = value; })}
           />
-          <Field
-            label="body"
-            value={t.about.body}
+          <BilingualField
+            label={labels.body}
+            es={es.about.body}
+            en={en.about.body}
             multiline
-            onChange={(value) =>
-              setContent((prev) =>
-                prev
-                  ? updateLocale(prev, locale, (dict) => {
-                      dict.about.body = value;
-                      return dict;
-                    })
-                  : prev,
-              )
-            }
+            onEs={(value) => write("es", (dict) => { dict.about.body = value; })}
+            onEn={(value) => write("en", (dict) => { dict.about.body = value; })}
           />
-          {t.about.values.map((valueItem, index) => (
+          {es.about.values.map((valueItem, index) => (
             <div key={index} className="grid gap-3 border border-[color:var(--line)] p-4">
-              <p className="text-xs font-semibold text-[color:var(--accent)]">Valor {index + 1}</p>
-              <Field
-                label="title"
-                value={valueItem.title}
-                onChange={(value) =>
-                  setContent((prev) =>
-                    prev
-                      ? updateLocale(prev, locale, (dict) => {
-                          dict.about.values[index].title = value;
-                          return dict;
-                        })
-                      : prev,
-                  )
+              <p className="text-xs font-semibold text-[color:var(--accent)]">
+                {ui.siteEditor.value.replace("{n}", String(index + 1))}
+              </p>
+              <BilingualField
+                label={labels.valueTitle}
+                es={valueItem.title}
+                en={en.about.values[index]?.title || ""}
+                onEs={(value) =>
+                  write("es", (dict) => {
+                    dict.about.values[index].title = value;
+                  })
+                }
+                onEn={(value) =>
+                  write("en", (dict) => {
+                    if (dict.about.values[index]) dict.about.values[index].title = value;
+                  })
                 }
               />
-              <Field
-                label="text"
-                value={valueItem.text}
+              <BilingualField
+                label={labels.valueText}
+                es={valueItem.text}
+                en={en.about.values[index]?.text || ""}
                 multiline
-                onChange={(value) =>
-                  setContent((prev) =>
-                    prev
-                      ? updateLocale(prev, locale, (dict) => {
-                          dict.about.values[index].text = value;
-                          return dict;
-                        })
-                      : prev,
-                  )
+                onEs={(value) =>
+                  write("es", (dict) => {
+                    dict.about.values[index].text = value;
+                  })
+                }
+                onEn={(value) =>
+                  write("en", (dict) => {
+                    if (dict.about.values[index]) dict.about.values[index].text = value;
+                  })
                 }
               />
             </div>
           ))}
         </Section>
 
-        <section className="border border-[color:var(--line)] bg-white p-5 md:p-6">
+        <section className="border border-[color:var(--line)] bg-white p-4 md:p-6">
           <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-            Talleres
+            {ui.siteEditor.sections.workshops}
           </h2>
-          <p className="mt-2 text-sm text-[color:var(--muted)]">
-            Los talleres de las tres flores se gestionan en su propio módulo para
-            organizarlos y publicarlos en la página principal.
-          </p>
+          <p className="mt-2 text-sm text-[color:var(--muted)]">{ui.siteEditor.workshopsNote}</p>
           <button
             type="button"
             onClick={() => requestNavigate("/admin/talleres")}
             className="mt-4 inline-flex bg-[color:var(--accent)] px-4 py-2.5 text-sm font-semibold text-white"
           >
-            Ir a Talleres
+            {ui.siteEditor.workshopsCta}
           </button>
         </section>
 
-        <Section title="Impact">
-          <Field
-            label="eyebrow"
-            value={t.impact.eyebrow}
-            onChange={(value) =>
-              setContent((prev) =>
-                prev
-                  ? updateLocale(prev, locale, (dict) => {
-                      dict.impact.eyebrow = value;
-                      return dict;
-                    })
-                  : prev,
-              )
-            }
+        <Section title={ui.siteEditor.sections.impact}>
+          <BilingualField
+            label={labels.eyebrow}
+            es={es.impact.eyebrow}
+            en={en.impact.eyebrow}
+            onEs={(value) => write("es", (dict) => { dict.impact.eyebrow = value; })}
+            onEn={(value) => write("en", (dict) => { dict.impact.eyebrow = value; })}
           />
-          <Field
-            label="title"
-            value={t.impact.title}
+          <BilingualField
+            label={labels.title}
+            es={es.impact.title}
+            en={en.impact.title}
             multiline
-            onChange={(value) =>
-              setContent((prev) =>
-                prev
-                  ? updateLocale(prev, locale, (dict) => {
-                      dict.impact.title = value;
-                      return dict;
-                    })
-                  : prev,
-              )
-            }
+            onEs={(value) => write("es", (dict) => { dict.impact.title = value; })}
+            onEn={(value) => write("en", (dict) => { dict.impact.title = value; })}
           />
-          <Field
-            label="body"
-            value={t.impact.body}
+          <BilingualField
+            label={labels.body}
+            es={es.impact.body}
+            en={en.impact.body}
             multiline
-            onChange={(value) =>
-              setContent((prev) =>
-                prev
-                  ? updateLocale(prev, locale, (dict) => {
-                      dict.impact.body = value;
-                      return dict;
-                    })
-                  : prev,
-              )
-            }
+            onEs={(value) => write("es", (dict) => { dict.impact.body = value; })}
+            onEn={(value) => write("en", (dict) => { dict.impact.body = value; })}
           />
-          {t.impact.stats.map((stat, index) => (
-            <div key={index} className="grid gap-3 border border-[color:var(--line)] p-4 sm:grid-cols-2">
-              <Field
-                label="value"
-                value={stat.value}
-                onChange={(value) =>
-                  setContent((prev) =>
-                    prev
-                      ? updateLocale(prev, locale, (dict) => {
-                          dict.impact.stats[index].value = value;
-                          return dict;
-                        })
-                      : prev,
-                  )
+          {es.impact.stats.map((stat, index) => (
+            <div key={index} className="grid gap-3 border border-[color:var(--line)] p-4">
+              <p className="text-xs font-semibold text-[color:var(--accent)]">
+                {ui.siteEditor.stat.replace("{n}", String(index + 1))}
+              </p>
+              <BilingualField
+                label={labels.statValue}
+                es={stat.value}
+                en={en.impact.stats[index]?.value || ""}
+                onEs={(value) =>
+                  write("es", (dict) => {
+                    dict.impact.stats[index].value = value;
+                  })
+                }
+                onEn={(value) =>
+                  write("en", (dict) => {
+                    if (dict.impact.stats[index]) dict.impact.stats[index].value = value;
+                  })
                 }
               />
-              <Field
-                label="label"
-                value={stat.label}
-                onChange={(value) =>
-                  setContent((prev) =>
-                    prev
-                      ? updateLocale(prev, locale, (dict) => {
-                          dict.impact.stats[index].label = value;
-                          return dict;
-                        })
-                      : prev,
-                  )
+              <BilingualField
+                label={labels.statLabel}
+                es={stat.label}
+                en={en.impact.stats[index]?.label || ""}
+                onEs={(value) =>
+                  write("es", (dict) => {
+                    dict.impact.stats[index].label = value;
+                  })
+                }
+                onEn={(value) =>
+                  write("en", (dict) => {
+                    if (dict.impact.stats[index]) dict.impact.stats[index].label = value;
+                  })
                 }
               />
             </div>
           ))}
         </Section>
 
-        <GalleryAdminSection content={content} locale={locale} setContent={setContent} />
+        <GalleryAdminSection content={content} setContent={setContent} />
 
-        <Section title="Contact">
-          {(Object.keys(t.contact) as Array<keyof typeof t.contact>).map((key) => (
-            <Field
+        <Section title={ui.siteEditor.sections.contact}>
+          {(Object.keys(es.contact) as Array<keyof typeof es.contact>).map((key) => (
+            <BilingualField
               key={key}
-              label={key}
-              value={t.contact[key]}
+              label={labels[key]}
+              es={es.contact[key]}
+              en={en.contact[key]}
               multiline={key === "body" || key === "placeholderMessage"}
-              onChange={(value) =>
-                setContent((prev) =>
-                  prev
-                    ? updateLocale(prev, locale, (dict) => {
-                        dict.contact[key] = value;
-                        return dict;
-                      })
-                    : prev,
-                )
-              }
+              onEs={(value) => write("es", (dict) => { dict.contact[key] = value; })}
+              onEn={(value) => write("en", (dict) => { dict.contact[key] = value; })}
             />
           ))}
         </Section>
 
-        <Section title="Footer">
-          <Field
-            label="tagline"
-            value={t.footer.tagline}
-            onChange={(value) =>
-              setContent((prev) =>
-                prev
-                  ? updateLocale(prev, locale, (dict) => {
-                      dict.footer.tagline = value;
-                      return dict;
-                    })
-                  : prev,
-              )
-            }
+        <Section title={ui.siteEditor.sections.footer}>
+          <BilingualField
+            label={labels.tagline}
+            es={es.footer.tagline}
+            en={en.footer.tagline}
+            onEs={(value) => write("es", (dict) => { dict.footer.tagline = value; })}
+            onEn={(value) => write("en", (dict) => { dict.footer.tagline = value; })}
           />
-          <Field
-            label="rights"
-            value={t.footer.rights}
-            onChange={(value) =>
-              setContent((prev) =>
-                prev
-                  ? updateLocale(prev, locale, (dict) => {
-                      dict.footer.rights = value;
-                      return dict;
-                    })
-                  : prev,
-              )
-            }
+          <BilingualField
+            label={labels.rights}
+            es={es.footer.rights}
+            en={en.footer.rights}
+            onEs={(value) => write("es", (dict) => { dict.footer.rights = value; })}
+            onEn={(value) => write("en", (dict) => { dict.footer.rights = value; })}
           />
         </Section>
       </div>
