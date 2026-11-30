@@ -489,7 +489,7 @@ export const adminEs: AdminDictionary = {
     advanced: "Avanzado",
     surveyTitle: "Encuesta de seguimiento",
     surveyHint: "Al finalizar, los participantes escanean el código QR y responden estas preguntas.",
-    surveyCreate: "Crear encuesta",
+    surveyCreate: "Crear encuesta de seguimiento",
     surveyEdit: "Editar encuesta",
     surveyDelete: "Eliminar encuesta",
     surveyDeleteConfirm: "¿Eliminar la encuesta y las respuestas que ya tenga?",

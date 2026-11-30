@@ -961,6 +961,52 @@ export function WorkshopsBoard() {
             </button>
           </div>
         </div>
+        {(category?.workshops || [])
+          .filter((item) => expandedIds.has(item.id))
+          .map((item) => (
+            <div
+              key={item.id}
+              className="border-t border-[color:var(--accent)] bg-[#fff1f4]"
+            >
+              <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3 md:px-8">
+                <p className="text-sm font-bold text-[color:var(--ink)]">
+                  {item.title || t.workshops.surveyTitle}
+                  <span className="ml-2 font-semibold text-[color:var(--accent)]">
+                    {t.workshops.surveyTitle}
+                  </span>
+                </p>
+                {surveys[item.id] ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExpandedIds((prev) => new Set(prev).add(item.id));
+                      setEditingSurveyId(item.id);
+                      document.getElementById(`survey-${item.id}`)?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center",
+                      });
+                    }}
+                    className="bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    {t.workshops.surveyEdit}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={surveyBusyId === item.id}
+                    onClick={() => {
+                      void ensureSurvey(item.id, item.title).then((survey) => {
+                        if (survey) toast.success(t.workshops.surveyCreated);
+                      });
+                    }}
+                    className="bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    {t.workshops.surveyCreate}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
         <UnsavedChangesReminder
           visible={isDirty}
           saving={saving}

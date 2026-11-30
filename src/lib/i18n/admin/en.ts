@@ -488,7 +488,7 @@ export const adminEn: AdminDictionary = {
     advanced: "Advanced",
     surveyTitle: "Follow-up survey",
     surveyHint: "At the end, participants scan the QR code and answer these questions.",
-    surveyCreate: "Create survey",
+    surveyCreate: "Create follow-up survey",
     surveyEdit: "Edit survey",
     surveyDelete: "Delete survey",
     surveyDeleteConfirm: "Delete this survey and the answers it already has?",
