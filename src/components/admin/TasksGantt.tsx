@@ -136,7 +136,7 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
                 </div>
               )}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{member.name}</p>
+                <p className="break-words text-sm font-semibold [overflow-wrap:anywhere]">{member.name}</p>
                 <p className="text-xs text-[color:var(--muted)]">
                   {memberActivities.length}{" "}
                   {memberActivities.length === 1 ? "actividad" : "actividades"}

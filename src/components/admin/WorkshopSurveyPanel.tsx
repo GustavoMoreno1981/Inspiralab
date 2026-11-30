@@ -5,6 +5,7 @@ import type { SurveyKind, SurveyQuestion, SurveyReport, WorkshopSurvey } from "@
 import { buildSurveyCsv, formatSurveyAnswer } from "@/lib/surveys/types";
 import { surveyPublicPath } from "@/lib/surveys/types";
 import { useAdminLanguage } from "@/lib/i18n/AdminLanguageContext";
+import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
 
 const KINDS: SurveyKind[] = ["multiple", "true_false", "text", "yes_no"];
 
@@ -39,6 +40,7 @@ export function WorkshopSurveyButtons({
 }) {
   const { t } = useAdminLanguage();
   const [printing, setPrinting] = useState(false);
+  const [resultsOpen, setResultsOpen] = useState(false);
 
   return (
     <>
@@ -57,6 +59,13 @@ export function WorkshopSurveyButtons({
             className="border border-[color:var(--ink)] px-3 py-1.5 text-xs font-semibold"
           >
             {t.workshops.surveyPrint}
+          </button>
+          <button
+            type="button"
+            onClick={() => setResultsOpen(true)}
+            className="bg-[color:var(--ink)] px-3 py-1.5 text-xs font-semibold text-white"
+          >
+            {t.workshops.surveyResultsButton}
           </button>
           <button
             type="button"
@@ -83,6 +92,35 @@ export function WorkshopSurveyButtons({
           url={surveyUrl(survey.token)}
           onClose={() => setPrinting(false)}
         />
+      ) : null}
+      {resultsOpen && survey ? (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="survey-results-title"
+            className="my-8 w-full max-w-2xl border border-[color:var(--line)] bg-white p-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="survey-results-title" className="font-[family-name:var(--font-display)] text-xl font-bold">
+                  {t.workshops.surveyResultsButton}
+                </h2>
+                <p className="mt-1 break-words text-sm text-[color:var(--muted)] [overflow-wrap:anywhere]">
+                  {workshopTitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResultsOpen(false)}
+                className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
+              >
+                {t.common.close}
+              </button>
+            </div>
+            <SurveyResults survey={survey} />
+          </div>
+        </div>
       ) : null}
     </>
   );
@@ -133,7 +171,7 @@ export function WorkshopSurveyEditor({
             <li className="text-sm text-[color:var(--muted)]">{t.workshops.surveyEmpty}</li>
           ) : (
             survey.questions.map((question, index) => (
-              <li key={question.id} className="text-sm">
+              <li key={question.id} className="break-words text-sm [overflow-wrap:anywhere]">
                 <span className="font-semibold">{index + 1}. </span>
                 {question.prompt}
                 <span className="text-[color:var(--muted)]"> · {kindLabel[question.kind]}</span>
@@ -215,8 +253,8 @@ function SurveyResults({ survey }: { survey: WorkshopSurvey }) {
             <ul className="mt-3 divide-y divide-[color:var(--line)]">
               {report.responses.map((response) => (
                 <li key={response.id} className="py-2 text-sm">
-                  <p className="font-semibold">{response.name}</p>
-                  <p className="text-[color:var(--muted)]">
+                  <p className="break-words font-semibold [overflow-wrap:anywhere]">{response.name}</p>
+                  <p className="break-words text-[color:var(--muted)] [overflow-wrap:anywhere]">
                     {response.email}
                     {response.phone ? ` · ${response.phoneCode} ${response.phone}` : ""}
                   </p>
@@ -225,7 +263,7 @@ function SurveyResults({ survey }: { survey: WorkshopSurvey }) {
                       const answer = response.answers.find((item) => item.questionId === question.id);
                       if (!answer?.value) return null;
                       return (
-                        <li key={question.id} className="text-[color:var(--muted)]">
+                        <li key={question.id} className="break-words text-[color:var(--muted)] [overflow-wrap:anywhere]">
                           {question.prompt}: {formatSurveyAnswer(question.kind, answer.value)}
                         </li>
                       );
@@ -315,10 +353,11 @@ function SurveyQuestionForm({
         <span className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">
           {t.workshops.surveyName}
         </span>
-        <input
+        <AutoGrowTextarea
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          className="w-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm"
+          onChange={setTitle}
+          ariaLabel={t.workshops.surveyName}
+          className="border border-[color:var(--line)] bg-white px-3 py-2 text-sm"
         />
       </label>
 
@@ -342,11 +381,11 @@ function SurveyQuestionForm({
               </div>
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-[color:var(--muted)]">{t.workshops.surveyPrompt}</span>
-                <textarea
+                <AutoGrowTextarea
                   value={question.prompt}
-                  onChange={(event) => updateQuestion(question.id, { prompt: event.target.value })}
-                  rows={2}
-                  className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
+                  onChange={(value) => updateQuestion(question.id, { prompt: value })}
+                  ariaLabel={t.workshops.surveyPrompt}
+                  className="border border-[color:var(--line)] px-3 py-2 text-sm"
                 />
               </label>
               {question.kind === "multiple" ? (
@@ -354,15 +393,15 @@ function SurveyQuestionForm({
                   <p className="text-xs font-semibold text-[color:var(--muted)]">{t.workshops.surveyOptions}</p>
                   {question.options.map((option, optionIndex) => (
                     <div key={`${question.id}-${optionIndex}`} className="flex gap-2">
-                      <input
+                      <AutoGrowTextarea
                         value={option}
-                        onChange={(event) => {
+                        onChange={(value) => {
                           const options = [...question.options];
-                          options[optionIndex] = event.target.value;
+                          options[optionIndex] = value;
                           updateQuestion(question.id, { options });
                         }}
                         placeholder={`${t.workshops.surveyOption} ${optionIndex + 1}`}
-                        className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
+                        className="border border-[color:var(--line)] px-3 py-2 text-sm"
                       />
                       {question.options.length > 2 ? (
                         <button

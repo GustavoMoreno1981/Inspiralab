@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WorkshopLevel } from "@/lib/content/store";
+import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
 
 type Step =
   | "flower"
@@ -564,7 +565,7 @@ export function WorkshopsAssistant({
               <ul className="mt-2 space-y-2 text-xs text-[color:var(--ink)]">
                 {draft.steps.map((stepItem, index) => (
                   <li key={`${stepItem.title}-${index}`}>
-                    <span className="font-semibold">
+                    <span className="break-words font-semibold [overflow-wrap:anywhere]">
                       {index + 1}. {stepItem.title}
                     </span>
                     {stepItem.simbologia ? (
@@ -581,7 +582,7 @@ export function WorkshopsAssistant({
           {step === "confirm" ? (
             <div className="border border-[color:var(--line)] bg-white p-3 text-sm">
               <p className="text-xs text-[color:var(--muted)]">{flowerName}</p>
-              <p className="mt-1 font-semibold text-[color:var(--ink)]">{draft.titleEs}</p>
+              <p className="mt-1 break-words font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">{draft.titleEs}</p>
               <p className="mt-2 text-xs text-[color:var(--muted)]">{draft.textEs}</p>
               <p className="mt-2 text-xs text-[color:var(--muted)]">
                 {draft.duration || "—"} · Nivel {draft.level}
@@ -641,11 +642,11 @@ export function WorkshopsAssistant({
 
           {step === "title" || step === "text" || step === "duration" ? (
             <div className="flex gap-2">
-              <input
+              <AutoGrowTextarea
                 value={textInput}
-                onChange={(event) => setTextInput(event.target.value)}
+                onChange={setTextInput}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") {
+                  if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
                     if (step === "title") submitTitle();
                     else if (step === "text") submitText();
@@ -774,11 +775,11 @@ export function WorkshopsAssistant({
             <div className="space-y-2">
               {studySubStep === "title" ? (
                 <div className="flex flex-wrap gap-2">
-                  <input
+                  <AutoGrowTextarea
                     value={textInput}
-                    onChange={(event) => setTextInput(event.target.value)}
+                    onChange={setTextInput}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") {
+                      if (event.key === "Enter" && !event.shiftKey) {
                         event.preventDefault();
                         submitStudyTitle();
                       }
@@ -860,11 +861,11 @@ export function WorkshopsAssistant({
             <div className="space-y-2">
               {stepsSubStep === "title" ? (
                 <div className="flex flex-wrap gap-2">
-                  <input
+                  <AutoGrowTextarea
                     value={textInput}
-                    onChange={(event) => setTextInput(event.target.value)}
+                    onChange={setTextInput}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") {
+                      if (event.key === "Enter" && !event.shiftKey) {
                         event.preventDefault();
                         submitStepTitle();
                       }

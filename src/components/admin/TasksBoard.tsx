@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
 import {
   PHONE_COUNTRY_CODES,
   createId,
@@ -2352,10 +2353,10 @@ export function TasksBoard() {
                             <div className="p-4 md:p-5">
                               <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1 space-y-3">
-                                  <div className="flex flex-wrap items-center gap-2">
+                                  <div className="flex flex-wrap items-start gap-2">
                                     <TaskSemaphore color={statusColor.bg} />
-                                    <input
-                                      aria-label={t.common.title}
+                                    <AutoGrowTextarea
+                                      ariaLabel={t.common.title}
                                       defaultValue={str(activity.title)}
                                       key={`activity-title-${activity.id}-${activity.updatedAt}`}
                                       onBlur={(e) => {
@@ -2968,8 +2969,8 @@ export function TasksBoard() {
                                         } ${isDragOverTask ? "ring-2 ring-[color:var(--accent)]" : ""}`}
                                       >
                                         <div className="space-y-2 p-3">
-                                          <div className="flex flex-wrap items-center justify-between gap-3">
-                                            <div className="flex min-w-0 flex-1 items-center gap-1">
+                                          <div className="flex flex-wrap items-start justify-between gap-3">
+                                            <div className="flex min-w-0 flex-1 items-start gap-1">
                                               <DragHandle
                                                 label={`Reordenar tarea ${task.title || "sin título"}`}
                                                 onDragStart={(event) => {
@@ -2982,8 +2983,8 @@ export function TasksBoard() {
                                                   setDragOverTaskId(null);
                                                 }}
                                               />
-                                            <input
-                                              aria-label="Título de la tarea"
+                                            <AutoGrowTextarea
+                                              ariaLabel="Título de la tarea"
                                               defaultValue={str(task.title)}
                                               key={`task-title-${task.id}-${task.status}-${task.url}-${task.objective}`}
                                               onBlur={(e) => {
@@ -3152,8 +3153,8 @@ export function TasksBoard() {
                                                       : ""
                                                   }`}
                                                 >
-                                                  <div className="flex flex-wrap items-center justify-between gap-3">
-                                                    <div className="flex min-w-0 flex-1 items-center gap-1">
+                                                  <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <div className="flex min-w-0 flex-1 items-start gap-1">
                                                       <DragHandle
                                                         label={`Reordenar subtarea ${subtask.title || "sin título"}`}
                                                         onDragStart={(event) => {
@@ -3169,8 +3170,8 @@ export function TasksBoard() {
                                                           setDragOverSubtaskId(null);
                                                         }}
                                                       />
-                                                    <input
-                                                      aria-label="Título de la subtarea"
+                                                    <AutoGrowTextarea
+                                                      ariaLabel="Título de la subtarea"
                                                       defaultValue={str(subtask.title)}
                                                       key={`sub-title-${subtask.id}-${subtask.status}-${subtask.url}-${subtask.objective}`}
                                                       onBlur={(e) => {
@@ -3295,13 +3296,13 @@ export function TasksBoard() {
                                               })}
                                             </ul>
                                             <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                                              <input
+                                              <AutoGrowTextarea
                                                 value={str(newSubtaskDraft[task.id]?.title)}
-                                                onChange={(e) =>
+                                                onChange={(value) =>
                                                   setNewSubtaskDraft((prev) => ({
                                                     ...prev,
                                                     [task.id]: {
-                                                      title: e.target.value,
+                                                      title: value,
                                                       objective: prev[task.id]?.objective || "",
                                                       url: prev[task.id]?.url || "",
                                                     },
@@ -3310,7 +3311,7 @@ export function TasksBoard() {
                                                 placeholder={t.tasks.newSubtask}
                                                 className="border border-[color:var(--line)] px-3 py-2 text-sm"
                                                 onKeyDown={(e) => {
-                                                  if (e.key === "Enter") {
+                                                  if (e.key === "Enter" && !e.shiftKey) {
                                                     e.preventDefault();
                                                     addSubtask(activity.id, task.id);
                                                   }
@@ -3370,13 +3371,13 @@ export function TasksBoard() {
                                   })}
                                 </ul>
                                 <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                                  <input
+                                  <AutoGrowTextarea
                                     value={str(newTaskDraft[activity.id]?.title)}
-                                    onChange={(e) =>
+                                    onChange={(value) =>
                                       setNewTaskDraft((prev) => ({
                                         ...prev,
                                         [activity.id]: {
-                                          title: e.target.value,
+                                          title: value,
                                           objective: prev[activity.id]?.objective || "",
                                           url: prev[activity.id]?.url || "",
                                         },
@@ -3385,7 +3386,7 @@ export function TasksBoard() {
                                     placeholder={t.tasks.newTask}
                                     className="border border-[color:var(--line)] px-3 py-2 text-sm"
                                     onKeyDown={(e) => {
-                                      if (e.key === "Enter") {
+                                      if (e.key === "Enter" && !e.shiftKey) {
                                         e.preventDefault();
                                         addTask(activity.id);
                                       }
@@ -4003,11 +4004,12 @@ export function TasksBoard() {
                           <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
                             {t.tasks.bankWhatToCreate}
                           </span>
-                          <input
+                          <AutoGrowTextarea
                             value={bankTitle}
-                            onChange={(e) => setBankTitle(e.target.value)}
+                            onChange={setBankTitle}
                             placeholder="Ej: Preparar lanzamiento del programa"
-                            className="w-full border border-[color:var(--line)] px-3 py-2.5 text-sm outline-none focus:border-[color:var(--accent)]"
+                            ariaLabel={t.tasks.bankWhatToCreate}
+                            className="border border-[color:var(--line)] px-3 py-2.5 text-sm outline-none focus:border-[color:var(--accent)]"
                           />
                         </label>
                         <label className="block space-y-1">
@@ -4217,16 +4219,17 @@ export function TasksBoard() {
                                     <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
                                       {t.common.title}
                                     </span>
-                                    <input
+                                    <AutoGrowTextarea
                                       value={editingBankTitle}
-                                      onChange={(e) => {
+                                      onChange={(value) => {
                                         editingBankDraftRef.current = {
                                           ...editingBankDraftRef.current,
-                                          title: e.target.value,
+                                          title: value,
                                         };
-                                        setEditingBankTitle(e.target.value);
+                                        setEditingBankTitle(value);
                                       }}
-                                      className="w-full border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                                      ariaLabel={t.common.title}
+                                      className="border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                                     />
                                   </label>
                                   <label className="block space-y-1">
@@ -4315,7 +4318,7 @@ export function TasksBoard() {
                                 <>
                                   <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div className="min-w-0 flex-1">
-                                      <p className="font-[family-name:var(--font-display)] text-base font-bold text-[color:var(--ink)]">
+                                      <p className="break-words font-[family-name:var(--font-display)] text-base font-bold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                                         {item.title}
                                       </p>
                                       <span
@@ -4452,7 +4455,7 @@ export function TasksBoard() {
                           >
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div>
-                                <p className="text-sm font-semibold text-[color:var(--ink)] line-through opacity-70">
+                                <p className="break-words text-sm font-semibold text-[color:var(--ink)] line-through opacity-70 [overflow-wrap:anywhere]">
                                   {item.title || t.tasks.privateIdea}
                                 </p>
                                 <p className="text-xs text-[color:var(--muted)]">
@@ -4609,13 +4612,13 @@ export function TasksBoard() {
               <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
                 {t.tasks.activityGoal}
               </span>
-              <input
+              <AutoGrowTextarea
                 required
-                autoFocus
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={setNewTitle}
                 placeholder={t.tasks.activityGoalPlaceholder}
-                className="w-full border border-[color:var(--line)] px-3 py-2.5 text-sm outline-none focus:border-[color:var(--accent)]"
+                ariaLabel={t.tasks.activityGoal}
+                className="border border-[color:var(--line)] px-3 py-2.5 text-sm outline-none focus:border-[color:var(--accent)]"
               />
             </label>
 

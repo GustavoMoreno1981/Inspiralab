@@ -605,10 +605,10 @@ export function AdminDailyBriefing({
               <div className="flex items-center gap-3">
                 <MemberPhoto name={member.name} photo={member.photo} />
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-[color:var(--ink)]">
+                  <p className="break-words font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                     {member.name}
                   </p>
-                  <p className="truncate text-xs text-[color:var(--muted)]">
+                  <p className="break-words text-xs text-[color:var(--muted)] [overflow-wrap:anywhere]">
                     {formatAdmin(t.briefing.pendingCount, {
                       count: pendingCount,
                       inProgress: inProgress.length,

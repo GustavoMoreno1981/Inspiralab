@@ -513,6 +513,7 @@ export const adminEn: AdminDictionary = {
     surveySaved: "Survey saved.",
     surveyDeleted: "Survey deleted.",
     surveyResults: "Results",
+    surveyResultsButton: "Survey results",
     surveyPeople: "People",
     surveyPositive: "Positivity",
     surveyNegative: "Negativity",

@@ -183,7 +183,7 @@ export function ScheduleGantt({
             className="grid grid-cols-[200px_1fr] border-b border-[color:var(--line)] last:border-b-0"
           >
             <div className="border-r border-[color:var(--line)] px-4 py-4">
-              <p className="truncate text-sm font-semibold text-[color:var(--ink)]">
+              <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                 {row.label}
               </p>
               <p className="text-xs text-[color:var(--muted)]">

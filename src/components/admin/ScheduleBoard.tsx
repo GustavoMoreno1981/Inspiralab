@@ -18,6 +18,7 @@ import {
 import { ProposalViewModal } from "@/components/admin/ProposalViewModal";
 import { ScheduleAssistant } from "@/components/admin/ScheduleAssistant";
 import { ScheduleGantt } from "@/components/admin/ScheduleGantt";
+import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
 import { useToast } from "@/components/admin/AdminToast";
 import {
   createEmptyEvaluation,
@@ -1208,7 +1209,7 @@ export function ScheduleBoard() {
                                         event.stopPropagation();
                                         openEdit(session);
                                       }}
-                                      className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-semibold ${statusClass(session.status)}`}
+                                      className={`block w-full whitespace-normal break-words rounded px-1.5 py-0.5 text-left text-[10px] font-semibold [overflow-wrap:anywhere] ${statusClass(session.status)}`}
                                       style={{ borderLeft: `3px solid ${color}` }}
                                       title={`${session.kind === "event" ? "Evento · " : ""}${label} · ${formatTimeRange(session.startTime, session.endTime)}`}
                                     >
@@ -1259,7 +1260,7 @@ export function ScheduleBoard() {
                         key={session.id}
                         className="border border-amber-200 bg-white px-3 py-2"
                       >
-                        <p className="text-sm font-semibold text-[color:var(--ink)]">
+                        <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                           {sessionDisplayTitle(session)}
                         </p>
                         <p className="mt-1.5">
@@ -1370,7 +1371,7 @@ export function ScheduleBoard() {
                         key={session.id}
                         className="border border-[color:var(--line)] bg-white px-3 py-2"
                       >
-                        <p className="text-sm font-semibold text-[color:var(--ink)]">
+                        <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                           {session.kind === "event" ? "Evento · " : ""}
                           {session.kind === "event"
                             ? session.eventName || session.title
@@ -1600,18 +1601,19 @@ export function ScheduleBoard() {
                     <span className="text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]">
                       Nombre del evento
                     </span>
-                    <input
+                    <AutoGrowTextarea
                       required
                       value={form.eventName}
-                      onChange={(event) =>
+                      onChange={(value) =>
                         setForm((prev) => ({
                           ...prev,
-                          eventName: event.target.value,
-                          title: event.target.value,
+                          eventName: value,
+                          title: value,
                         }))
                       }
                       placeholder="Ej: Día de la familia, inauguración…"
-                      className="w-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                      ariaLabel="Nombre del evento"
+                      className="border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                     />
                   </label>
                 </>
@@ -1640,13 +1642,14 @@ export function ScheduleBoard() {
                   <span className="text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]">
                     {t.common.title}
                   </span>
-                  <input
+                  <AutoGrowTextarea
                     required
                     value={form.title}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, title: event.target.value }))
+                    onChange={(value) =>
+                      setForm((prev) => ({ ...prev, title: value }))
                     }
-                    className="w-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                    ariaLabel={t.common.title}
+                    className="border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                   />
                 </label>
               ) : null}

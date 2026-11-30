@@ -514,6 +514,7 @@ export const adminEs: AdminDictionary = {
     surveySaved: "Encuesta guardada.",
     surveyDeleted: "Encuesta eliminada.",
     surveyResults: "Resultados",
+    surveyResultsButton: "Resultados de la encuesta",
     surveyPeople: "Personas",
     surveyPositive: "Positivismo",
     surveyNegative: "Negativismo",

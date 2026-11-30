@@ -21,6 +21,7 @@ import type { WorkshopSurvey } from "@/lib/surveys/types";
 import type { Dictionary, Locale, SiteContent } from "@/lib/i18n/dictionaries";
 import { createWorkshopId } from "@/lib/media/youtube";
 import { workshopCoachesLabel } from "@/lib/content/workshop-coaches";
+import { AutoGrowTextarea } from "@/components/admin/AutoGrowTextarea";
 
 const FLOWER_LABELS: Record<Locale, string[]> = {
   es: ["Flor del Amor", "Flor de la Fe", "Flor de la Esperanza"],
@@ -1181,20 +1182,20 @@ export function WorkshopsBoard() {
                       key={workshop.id || wIndex}
                       className="border border-[color:var(--line)] bg-[color:var(--mist)]"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">
+                      <div className="flex flex-col gap-3 px-4 py-3 md:px-5">
                         <button
                           type="button"
                           onClick={() => toggleExpanded(workshop.id)}
-                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                          className="flex items-start gap-3 text-left"
                         >
-                          <span className="text-xs font-semibold text-[color:var(--muted)]">
+                          <span className="mt-1 text-xs font-semibold text-[color:var(--muted)]">
                             {expanded ? "▾" : "▸"}
                           </span>
-                          <div className="min-w-0">
-                            <p className="truncate font-[family-name:var(--font-display)] text-base font-bold text-[color:var(--ink)]">
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words font-[family-name:var(--font-display)] text-base font-bold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                               {workshop.title || `Taller ${wIndex + 1}`}
                             </p>
-                            <p className="text-xs text-[color:var(--muted)]">
+                            <p className="break-words text-xs text-[color:var(--muted)] [overflow-wrap:anywhere]">
                               {[
                                 workshop.duration || null,
                                 `Nivel ${workshop.level || 1}`,
@@ -1266,24 +1267,30 @@ export function WorkshopsBoard() {
                       {expanded ? (
                         <div className="space-y-5 border-t border-[color:var(--line)] bg-white px-4 py-5 md:px-5">
                           <div className="grid gap-4">
-                            <Field
-                              label={t.workshops.workshopTitle}
-                              value={workshop.title}
-                              onChange={(value) =>
-                                setContent((prev) =>
-                                  prev
-                                    ? updateOneLocale(prev, locale, (dict) => {
-                                        const item = findWorkshop(
-                                          dict,
-                                          activeFlower,
-                                          workshop.id,
-                                        );
-                                        if (item) item.title = value;
-                                      })
-                                    : prev,
-                                )
-                              }
-                            />
+                            <label className="block space-y-1.5">
+                              <span className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">
+                                {t.workshops.workshopTitle}
+                              </span>
+                              <AutoGrowTextarea
+                                ariaLabel={t.workshops.workshopTitle}
+                                value={workshop.title}
+                                onChange={(value) =>
+                                  setContent((prev) =>
+                                    prev
+                                      ? updateOneLocale(prev, locale, (dict) => {
+                                          const item = findWorkshop(
+                                            dict,
+                                            activeFlower,
+                                            workshop.id,
+                                          );
+                                          if (item) item.title = value;
+                                        })
+                                      : prev,
+                                  )
+                                }
+                                className="border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                              />
+                            </label>
                             <Field
                               label={t.workshops.workshopDesc}
                               value={workshop.text}
@@ -1684,8 +1691,8 @@ export function WorkshopsBoard() {
                                     key={step.id}
                                     className="space-y-2 border border-[color:var(--line)] bg-[color:var(--mist)] px-3 py-2"
                                   >
-                                    <div className="flex items-center gap-2">
-                                      <span className="w-6 shrink-0 text-xs font-semibold text-[color:var(--muted)]">
+                                    <div className="flex items-start gap-2">
+                                      <span className="mt-1 w-6 shrink-0 text-xs font-semibold text-[color:var(--muted)]">
                                         {index + 1}.
                                       </span>
                                       <input
@@ -1694,17 +1701,17 @@ export function WorkshopsBoard() {
                                         onChange={() =>
                                           toggleStep(activeFlower, workshop.id, step.id)
                                         }
-                                        className="h-4 w-4 accent-[color:var(--accent)]"
+                                        className="mt-1 h-4 w-4 accent-[color:var(--accent)]"
                                         title="Marcar paso como hecho"
                                       />
-                                      <input
+                                      <AutoGrowTextarea
                                         value={step.title}
-                                        onChange={(e) =>
+                                        onChange={(value) =>
                                           updateStepTitle(
                                             activeFlower,
                                             workshop.id,
                                             step.id,
-                                            e.target.value,
+                                            value,
                                           )
                                         }
                                         placeholder="Descripción del paso"
@@ -1754,16 +1761,22 @@ export function WorkshopsBoard() {
                                 addStep(activeFlower, workshop.id);
                               }}
                             >
-                              <input
+                              <AutoGrowTextarea
                                 value={stepDrafts[workshop.id] || ""}
-                                onChange={(e) =>
+                                onChange={(value) =>
                                   setStepDrafts((prev) => ({
                                     ...prev,
-                                    [workshop.id]: e.target.value,
+                                    [workshop.id]: value,
                                   }))
                                 }
                                 placeholder={t.workshops.newStep}
                                 className="min-w-0 flex-1 border border-[color:var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
+                                onKeyDown={(event) => {
+                                  if (event.key === "Enter" && !event.shiftKey) {
+                                    event.preventDefault();
+                                    addStep(activeFlower, workshop.id);
+                                  }
+                                }}
                               />
                               <button
                                 type="submit"
