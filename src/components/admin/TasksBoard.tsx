@@ -4574,14 +4574,17 @@ export function TasksBoard() {
       />
 
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-black/40 p-4 sm:p-8">
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-activity-title"
             onSubmit={(e) => void createActivity(e)}
-            className="w-full max-w-md space-y-4 border border-[color:var(--line)] bg-white p-5 shadow-xl"
+            className="mx-auto w-full max-w-md space-y-4 border border-[color:var(--line)] bg-white p-5 shadow-xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">
+                <h2 id="create-activity-title" className="font-[family-name:var(--font-display)] text-xl font-bold">
                   {convertingBankId ? t.tasks.newActivityFromBank : t.tasks.newActivityTitle}
                 </h2>
                 <p className="mt-1 text-sm text-[color:var(--muted)]">
