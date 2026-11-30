@@ -1219,41 +1219,6 @@ export function WorkshopsBoard() {
 
                       {expanded ? (
                         <div className="space-y-5 border-t border-[color:var(--line)] bg-white px-4 py-5 md:px-5">
-                          {surveys[workshop.id] ? (
-                            <WorkshopSurveyEditor
-                              survey={surveys[workshop.id]}
-                              workshopTitle={workshop.title}
-                              editing={editingSurveyId === workshop.id}
-                              onClose={() => setEditingSurveyId(null)}
-                              onSaved={(survey) => {
-                                setSurveys((prev) => ({ ...prev, [workshop.id]: survey }));
-                                setEditingSurveyId(null);
-                                toast.success(t.workshops.surveySaved);
-                              }}
-                            />
-                          ) : (
-                            <section className="border border-[color:var(--accent)] bg-[#fff1f4] p-4">
-                              <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-                                {t.workshops.surveyTitle}
-                              </h3>
-                              <p className="mt-1 text-sm text-[color:var(--muted)]">
-                                {t.workshops.surveyHint}
-                              </p>
-                              <button
-                                type="button"
-                                disabled={surveyBusyId === workshop.id}
-                                onClick={() => {
-                                  void ensureSurvey(workshop.id, workshop.title).then((survey) => {
-                                    if (survey) toast.success(t.workshops.surveyCreated);
-                                  });
-                                }}
-                                className="mt-3 bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                              >
-                                {t.workshops.surveyCreate}
-                              </button>
-                            </section>
-                          )}
-
                           <div className="grid gap-4">
                             <Field
                               label={t.workshops.workshopTitle}
@@ -1293,6 +1258,41 @@ export function WorkshopsBoard() {
                               }
                             />
                           </div>
+
+                          {surveys[workshop.id] ? (
+                            <WorkshopSurveyEditor
+                              survey={surveys[workshop.id]}
+                              workshopTitle={workshop.title}
+                              editing={editingSurveyId === workshop.id}
+                              onClose={() => setEditingSurveyId(null)}
+                              onSaved={(survey) => {
+                                setSurveys((prev) => ({ ...prev, [workshop.id]: survey }));
+                                setEditingSurveyId(null);
+                                toast.success(t.workshops.surveySaved);
+                              }}
+                            />
+                          ) : (
+                            <section className="border border-[color:var(--accent)] bg-[#fff1f4] p-4">
+                              <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+                                {t.workshops.surveyTitle}
+                              </h3>
+                              <p className="mt-1 text-sm text-[color:var(--muted)]">
+                                {t.workshops.surveyHint}
+                              </p>
+                              <button
+                                type="button"
+                                disabled={surveyBusyId === workshop.id}
+                                onClick={() => {
+                                  void ensureSurvey(workshop.id, workshop.title).then((survey) => {
+                                    if (survey) toast.success(t.workshops.surveyCreated);
+                                  });
+                                }}
+                                className="mt-3 bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                              >
+                                {t.workshops.surveyCreate}
+                              </button>
+                            </section>
+                          )}
 
                           <div className="grid gap-4 md:grid-cols-3">
                             <Field
