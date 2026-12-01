@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -28,15 +29,20 @@ const AdminLanguageContext = createContext<AdminLanguageContextValue | null>(nul
 
 export function AdminLanguageProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<AdminLocale>("en");
+  const skipPersist = useRef(true);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(LOCALE_KEY) as AdminLocale | null;
-    if (saved === "en" || saved === "es") {
-      setLocaleState(saved);
-    }
+    const saved = window.localStorage.getItem(LOCALE_KEY);
+    const next: AdminLocale = saved === "es" || saved === "en" ? saved : "en";
+    setLocaleState(next);
+    document.documentElement.lang = next;
   }, []);
 
   useEffect(() => {
+    if (skipPersist.current) {
+      skipPersist.current = false;
+      return;
+    }
     document.documentElement.lang = locale;
     window.localStorage.setItem(LOCALE_KEY, locale);
   }, [locale]);

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -24,15 +25,20 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { content } = useContent();
   const [locale, setLocaleState] = useState<Locale>("en");
+  const skipPersist = useRef(true);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("inspiralab-locale") as Locale | null;
-    if (saved === "en" || saved === "es") {
-      setLocaleState(saved);
-    }
+    const saved = window.localStorage.getItem("inspiralab-locale");
+    const next: Locale = saved === "es" || saved === "en" ? saved : "en";
+    setLocaleState(next);
+    document.documentElement.lang = next;
   }, []);
 
   useEffect(() => {
+    if (skipPersist.current) {
+      skipPersist.current = false;
+      return;
+    }
     document.documentElement.lang = locale;
     window.localStorage.setItem("inspiralab-locale", locale);
   }, [locale]);

@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   title: "Inspiralab — Curiosity becomes creation",
   description:
     "Hands-on workshops that spark imagination, build skills, and connect communities. Available in English and Spanish.",
+  other: {
+    google: "notranslate",
+  },
 };
 
 export default function RootLayout({
@@ -27,7 +30,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      translate="no"
+      className={`${display.variable} ${body.variable} notranslate h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col font-sans">
         <ToastProvider>{children}</ToastProvider>
       </body>
