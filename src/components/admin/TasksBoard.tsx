@@ -3681,75 +3681,72 @@ export function TasksBoard() {
             </div>
           </section>
         ) : (
-          <section className="space-y-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h1 className="break-words font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)] [overflow-wrap:anywhere] md:text-3xl">
-                  {t.tasks.visualizeTeam}
-                </h1>
-                <p className="mt-2 text-sm text-[color:var(--muted)]">
-                  {t.tasks.viewList}, {t.tasks.viewGantt}, {t.tasks.viewReports}, {t.tasks.viewBank}{" "}
-                  {t.tasks.viewHistory.toLowerCase()}.
-                </p>
-              </div>
-              <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-                <div className="grid w-full grid-cols-2 border border-[color:var(--line)] bg-white p-1 sm:flex sm:w-auto sm:flex-wrap [&>button]:w-full sm:[&>button]:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("list")}
-                    className={`px-3 py-1.5 text-xs font-semibold ${
-                      viewMode === "list" ? "bg-[color:var(--accent)] text-white" : ""
-                    }`}
-                  >
-                    {t.tasks.viewList}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("gantt")}
-                    className={`px-3 py-1.5 text-xs font-semibold ${
-                      viewMode === "gantt" ? "bg-[color:var(--accent)] text-white" : ""
-                    }`}
-                  >
-                    {t.tasks.viewGantt}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("reports")}
-                    className={`px-3 py-1.5 text-xs font-semibold ${
-                      viewMode === "reports" ? "bg-[color:var(--accent)] text-white" : ""
-                    }`}
-                  >
-                    {t.tasks.viewReports}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("bank")}
-                    className={`px-3 py-1.5 text-xs font-semibold ${
-                      viewMode === "bank" ? "bg-[color:var(--accent)] text-white" : ""
-                    }`}
-                  >
-                    {t.tasks.viewBank}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("history")}
-                    className={`px-3 py-1.5 text-xs font-semibold ${
-                      viewMode === "history" ? "bg-[color:var(--accent)] text-white" : ""
-                    }`}
-                  >
-                    {t.tasks.viewHistory}
-                    {completedActivities.length > 0 ? (
-                      <span className="ml-1 opacity-80">({completedActivities.length})</span>
-                    ) : null}
-                  </button>
+          <section className="space-y-4">
+            <div className="border border-[color:var(--line)] bg-white p-4 md:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h1 className="break-words font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)] [overflow-wrap:anywhere] md:text-3xl">
+                    {t.tasks.visualizeTeam}
+                  </h1>
+                  <p className="mt-1 text-sm text-[color:var(--muted)]">{t.tasks.pageSubtitle}</p>
                 </div>
                 <button
                   type="button"
                   onClick={openCreateModal}
                   disabled={board.members.length === 0}
-                  className="w-full bg-[color:var(--accent)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
+                  className="w-full shrink-0 bg-[color:var(--accent)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
                 >
                   {t.tasks.newActivity}
+                </button>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-1 bg-[color:var(--mist)] p-1 sm:grid-cols-5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  className={`px-3 py-2 text-center text-xs font-semibold ${
+                    viewMode === "list" ? "bg-[color:var(--accent)] text-white" : "bg-white"
+                  }`}
+                >
+                  {t.tasks.viewList}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("gantt")}
+                  className={`px-3 py-2 text-center text-xs font-semibold ${
+                    viewMode === "gantt" ? "bg-[color:var(--accent)] text-white" : "bg-white"
+                  }`}
+                >
+                  {t.tasks.viewGantt}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("reports")}
+                  className={`px-3 py-2 text-center text-xs font-semibold ${
+                    viewMode === "reports" ? "bg-[color:var(--accent)] text-white" : "bg-white"
+                  }`}
+                >
+                  {t.tasks.viewReports}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("bank")}
+                  className={`px-3 py-2 text-center text-xs font-semibold ${
+                    viewMode === "bank" ? "bg-[color:var(--accent)] text-white" : "bg-white"
+                  }`}
+                >
+                  {t.tasks.viewBank}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("history")}
+                  className={`col-span-2 px-3 py-2 text-center text-xs font-semibold sm:col-span-1 ${
+                    viewMode === "history" ? "bg-[color:var(--accent)] text-white" : "bg-white"
+                  }`}
+                >
+                  {t.tasks.viewHistory}
+                  {completedActivities.length > 0 ? (
+                    <span className="ml-1 opacity-80">({completedActivities.length})</span>
+                  ) : null}
                 </button>
               </div>
             </div>
@@ -3801,27 +3798,34 @@ export function TasksBoard() {
               </TasksHistory>
             ) : (
               <>
-                <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:flex lg:flex-wrap">
+                <div className="border border-[color:var(--line)] bg-white p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                    {t.tasks.tabTeam}
+                  </p>
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   <button
                     type="button"
                     onClick={() => setSelectedMemberId("all")}
-                    className={`min-w-0 border px-4 py-3 text-left transition-colors lg:w-auto ${
+                    className={`flex h-full min-w-0 items-center gap-3 border px-3 py-3 text-left transition-colors ${
                       selectedMemberId === "all"
                         ? "border-[color:var(--accent)] bg-[#fff1f4]"
-                        : "border-[color:var(--line)] bg-white"
+                        : "border-[color:var(--line)] bg-[color:var(--mist)]"
                     }`}
                   >
-                    <p className="font-[family-name:var(--font-display)] text-sm font-bold">
-                      {t.tasks.filterAllTeam}
-                    </p>
-                    <div className="space-y-0.5 text-xs text-[color:var(--muted)]">
-                      <p>
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color:var(--ink)] text-sm font-bold text-white">
+                      {board.members.length}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block break-words font-[family-name:var(--font-display)] text-sm font-bold [overflow-wrap:anywhere]">
+                        {t.tasks.filterAllTeam}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-[color:var(--muted)]">
                         {activeActivities.length} {t.tasks.filterActive}
-                      </p>
-                      <p>
+                      </span>
+                      <span className="block text-xs text-[color:var(--muted)]">
                         {pendingBankTotal} {t.tasks.filterInBank}
-                      </p>
-                    </div>
+                      </span>
+                    </span>
                   </button>
 
                   {board.members.map((member) => {
@@ -3833,37 +3837,37 @@ export function TasksBoard() {
                         key={member.id}
                         type="button"
                         onClick={() => setSelectedMemberId(member.id)}
-                        className={`flex min-w-0 items-center gap-3 border px-4 py-3 text-left transition-colors ${
+                        className={`flex h-full min-w-0 items-center gap-3 border px-3 py-3 text-left transition-colors ${
                           active
                             ? "border-[color:var(--accent)] bg-[#fff1f4]"
                             : "border-[color:var(--line)] bg-white"
                         }`}
                       >
                         <MemberAvatar name={member.name} photo={member.photo} size="md" />
-                        <div className="min-w-0">
-                          <p className="break-words font-[family-name:var(--font-display)] text-sm font-bold [overflow-wrap:anywhere]">
+                        <span className="min-w-0">
+                          <span className="block break-words font-[family-name:var(--font-display)] text-sm font-bold [overflow-wrap:anywhere]">
                             {member.name}
-                          </p>
-                          <div className="space-y-0.5 text-xs text-[color:var(--muted)]">
-                            <p>
-                              {activeCount} {t.tasks.filterActive}
-                            </p>
-                            <p>
-                              {bankCount} {t.tasks.filterInBank}
-                            </p>
-                          </div>
-                        </div>
+                          </span>
+                          <span className="mt-0.5 block text-xs text-[color:var(--muted)]">
+                            {activeCount} {t.tasks.filterActive}
+                          </span>
+                          <span className="block text-xs text-[color:var(--muted)]">
+                            {bankCount} {t.tasks.filterInBank}
+                          </span>
+                        </span>
                       </button>
                     );
                   })}
+                  </div>
                 </div>
 
                 {viewMode !== "bank" ? (
-                  <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                  <div className="space-y-3 border border-[color:var(--line)] bg-white p-4">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                    <span className="w-24 shrink-0 pt-1.5 text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]">
                       {t.common.status}
                     </span>
+                    <div className="flex min-w-0 flex-1 flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedStatus("all")}
@@ -3910,11 +3914,13 @@ export function TasksBoard() {
                       </button>
                     );
                   })}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                    </div>
+                  </div>
+                <div className="flex flex-col gap-2 border-t border-[color:var(--line)] pt-3 sm:flex-row sm:items-start">
+                  <span className="w-24 shrink-0 pt-1.5 text-xs font-semibold uppercase tracking-wide text-[color:var(--muted)]">
                     {t.tasks.bankPriority}
                   </span>
+                  <div className="flex min-w-0 flex-1 flex-wrap gap-2">
                   {(
                     [
                       ["all", t.tasks.bankPriorityAll],
@@ -3946,8 +3952,9 @@ export function TasksBoard() {
                       </button>
                     );
                   })}
+                  </div>
                 </div>
-                  </>
+                </div>
                 ) : null}
 
                 {viewMode === "bank" ? (
