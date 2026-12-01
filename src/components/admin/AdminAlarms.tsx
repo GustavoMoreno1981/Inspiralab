@@ -245,14 +245,14 @@ export function AdminAlarms({
 
   if (loading) {
     return (
-      <section id="alarmas" className="mt-10 scroll-mt-6 border border-[color:var(--line)] bg-white p-5">
+      <section id="alarmas" className="mt-6 scroll-mt-6 border border-[color:var(--line)] bg-white p-5">
         <p className="text-sm text-[color:var(--muted)]">{t.alarms.loading}</p>
       </section>
     );
   }
 
   return (
-    <section id="alarmas" className="mt-10 scroll-mt-6 space-y-5">
+    <section id="alarmas" className="mt-6 scroll-mt-6 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)]">

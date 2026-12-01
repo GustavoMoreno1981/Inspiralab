@@ -535,14 +535,14 @@ export function AdminDailyBriefing({
 
   if (loading) {
     return (
-      <section className="mt-10 border border-[color:var(--line)] bg-white p-5">
+      <section className="mt-6 border border-[color:var(--line)] bg-white p-5">
         <p className="text-sm text-[color:var(--muted)]">{t.briefing.loading}</p>
       </section>
     );
   }
 
   return (
-    <section className="mt-10 space-y-4">
+    <section className="mt-6 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)]">

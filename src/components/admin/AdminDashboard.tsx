@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminAlarms } from "@/components/admin/AdminAlarms";
@@ -154,6 +154,34 @@ function FollowUpIcon() {
   );
 }
 
+type DashCard = {
+  href: string;
+  title: string;
+  description: string;
+  icon: ReactNode;
+};
+
+function presentCard<T>(card: T | null): card is T {
+  return card !== null;
+}
+
+function ModuleCard({ href, title, description, icon }: DashCard) {
+  return (
+    <Link
+      href={href}
+      className="group flex min-w-0 items-start gap-3 border border-[color:var(--line)] bg-white p-4 hover:border-[color:var(--accent)]"
+    >
+      <span className="shrink-0 text-[color:var(--accent)] [&_svg]:h-8 [&_svg]:w-8">{icon}</span>
+      <span className="min-w-0">
+        <span className="block font-[family-name:var(--font-display)] text-base font-bold leading-tight text-[color:var(--ink)]">
+          {title}
+        </span>
+        <span className="mt-1 block text-sm leading-snug text-[color:var(--muted)]">{description}</span>
+      </span>
+    </Link>
+  );
+}
+
 type MeResponse = {
   authenticated: boolean;
   role?: SessionRole;
@@ -273,10 +301,87 @@ export function AdminDashboard() {
   const roleLabel = me?.role === "admin" ? t.common.administrator : t.common.team;
   const isAdmin = me?.role === "admin";
 
+  const groups: { title: string; hint: string; cards: DashCard[] }[] = [
+    {
+      title: t.dashboard.groupSite,
+      hint: t.dashboard.groupSiteHint,
+      cards: modules.includes("sitio")
+        ? [
+            {
+              href: "/admin/sitio",
+              title: t.dashboard.editSite,
+              description: t.dashboard.editSiteDesc,
+              icon: <EditSiteIcon />,
+            },
+          ]
+        : [],
+    },
+    {
+      title: t.dashboard.groupWorkshops,
+      hint: t.dashboard.groupWorkshopsHint,
+      cards: [
+        canTalleres
+          ? {
+              href: "/admin/talleres",
+              title: t.dashboard.workshops,
+              description: t.dashboard.workshopsDesc,
+              icon: <WorkshopsIcon />,
+            }
+          : null,
+        canCronograma
+          ? {
+              href: "/admin/cronograma",
+              title: t.dashboard.schedule,
+              description: t.dashboard.scheduleDesc,
+              icon: <ScheduleIcon />,
+            }
+          : null,
+        canSeguimiento
+          ? {
+              href: "/admin/seguimiento-talleres",
+              title: t.dashboard.followUp,
+              description: t.dashboard.followUpDesc,
+              icon: <FollowUpIcon />,
+            }
+          : null,
+      ].filter(presentCard),
+    },
+    {
+      title: t.dashboard.groupOps,
+      hint: t.dashboard.groupOpsHint,
+      cards: [
+        modules.includes("tareas")
+          ? {
+              href: "/admin/tareas",
+              title: t.dashboard.tasks,
+              description: t.dashboard.tasksDesc,
+              icon: <TasksIcon />,
+            }
+          : null,
+        canBilling && !isAdmin
+          ? {
+              href: "/admin/cuentas-cobro",
+              title: t.dashboard.billing,
+              description: t.dashboard.billingDesc,
+              icon: <BillingIcon />,
+            }
+          : null,
+        canAccounting
+          ? {
+              href: "/admin/contabilidad",
+              title: t.dashboard.accounting,
+              description: t.dashboard.accountingDesc,
+              icon: <AccountingIcon />,
+            }
+          : null,
+      ].filter(presentCard),
+    },
+  ].filter((group) => group.cards.length > 0);
+
   return (
     <div className="flex min-h-[100svh] flex-col bg-[color:var(--mist)]">
       <header className="sticky top-0 z-30 border-b border-[color:var(--line)] bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-5">
           <div className="min-w-0">
             <p className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--accent)]">
               Inspiralab
@@ -359,42 +464,24 @@ export function AdminDashboard() {
               <AdminLanguageSwitcher />
             </div>
             <div className="mt-4 flex flex-col gap-2">
-              {modules.includes("sitio") ? (
-                <Link href="/admin/sitio" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
-                  {t.dashboard.editSite}
-                </Link>
-              ) : null}
-              {canTalleres ? (
-                <Link href="/admin/talleres" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
-                  {t.dashboard.workshops}
-                </Link>
-              ) : null}
-              {canCronograma ? (
-                <Link href="/admin/cronograma" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
-                  {t.dashboard.schedule}
-                </Link>
-              ) : null}
-              {canSeguimiento ? (
-                <Link href="/admin/seguimiento-talleres" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
-                  {t.dashboard.followUp}
-                </Link>
-              ) : null}
-              {modules.includes("tareas") ? (
-                <Link href="/admin/tareas" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
-                  {t.dashboard.tasks}
-                </Link>
-              ) : null}
-              {canBilling && !isAdmin ? (
-                <Link href="/admin/cuentas-cobro" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
-                  {t.dashboard.billing}
-                </Link>
-              ) : null}
-              {canAccounting ? (
-                <Link href="/admin/contabilidad" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
-                  {t.dashboard.accounting}
-                </Link>
-              ) : null}
-              <Link href="/" onClick={() => setMenuOpen(false)} className="border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
+              {groups.map((group) => (
+                <div key={group.title} className="space-y-2">
+                  <p className="px-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-[color:var(--accent)]">
+                    {group.title}
+                  </p>
+                  {group.cards.map((card) => (
+                    <Link
+                      key={card.href}
+                      href={card.href}
+                      onClick={() => setMenuOpen(false)}
+                      className="block border border-[color:var(--line)] px-3 py-3 text-sm font-semibold"
+                    >
+                      {card.title}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+              <Link href="/" onClick={() => setMenuOpen(false)} className="mt-2 border border-[color:var(--line)] px-3 py-3 text-sm font-semibold">
                 {t.common.viewSite}
               </Link>
               {bitacoraUrl.trim() ? (
@@ -453,147 +540,51 @@ export function AdminDashboard() {
         />
       ) : null}
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 pb-12 md:px-8 md:py-16">
-        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)] md:text-4xl">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-12 md:px-8 md:py-8">
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)] md:text-3xl">
           {t.dashboard.whatToDo}
         </h1>
-        <p className="mt-3 max-w-xl text-base text-[color:var(--muted)]">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
           {canAccounting ? t.dashboard.fullAccess : t.dashboard.limitedAccess}
         </p>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 md:mt-10 md:gap-5">
-          {modules.includes("sitio") && (
-            <Link
-              href="/admin/sitio"
-              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
-            >
-              <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
-                <EditSiteIcon />
-              </span>
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-                  {t.dashboard.editSite}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-                  {t.dashboard.editSiteDesc}
+        <div className="mt-6 space-y-4">
+          {groups.map((group, index) => (
+            <section key={group.title} className="border border-[color:var(--line)] bg-white">
+              <div className="border-b border-[color:var(--line)] px-4 py-3 md:px-5">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--accent)]">
+                  {index + 1}
                 </p>
+                <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--ink)]">
+                  {group.title}
+                </h2>
+                <p className="mt-0.5 text-sm text-[color:var(--muted)]">{group.hint}</p>
               </div>
-            </Link>
-          )}
+              <div
+                className={`grid gap-3 p-3 ${
+                  group.cards.length === 1
+                    ? ""
+                    : group.cards.length === 2
+                      ? "sm:grid-cols-2"
+                      : "sm:grid-cols-2 lg:grid-cols-3"
+                }`}
+              >
+                {group.cards.map((card) => (
+                  <ModuleCard key={card.href} {...card} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
 
-          {canTalleres && (
-            <Link
-              href="/admin/talleres"
-              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
-            >
-              <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
-                <WorkshopsIcon />
-              </span>
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-                  {t.dashboard.workshops}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-                  {t.dashboard.workshopsDesc}
-                </p>
-              </div>
-            </Link>
-          )}
-
-          {canCronograma && (
-            <Link
-              href="/admin/cronograma"
-              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
-            >
-              <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
-                <ScheduleIcon />
-              </span>
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-                  {t.dashboard.schedule}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-                  {t.dashboard.scheduleDesc}
-                </p>
-              </div>
-            </Link>
-          )}
-
-          {canSeguimiento && (
-            <Link
-              href="/admin/seguimiento-talleres"
-              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
-            >
-              <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
-                <FollowUpIcon />
-              </span>
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-                  {t.dashboard.followUp}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-                  {t.dashboard.followUpDesc}
-                </p>
-              </div>
-            </Link>
-          )}
-
-          {modules.includes("tareas") && (
-            <Link
-              href="/admin/tareas"
-              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
-            >
-              <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
-                <TasksIcon />
-              </span>
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-                  {t.dashboard.tasks}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-                  {t.dashboard.tasksDesc}
-                </p>
-              </div>
-            </Link>
-          )}
-
-          {canBilling && !isAdmin && (
-            <Link
-              href="/admin/cuentas-cobro"
-              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
-            >
-              <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
-                <BillingIcon />
-              </span>
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-                  {t.dashboard.billing}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-                  {t.dashboard.billingDesc}
-                </p>
-              </div>
-            </Link>
-          )}
-
-          {canAccounting && (
-            <Link
-              href="/admin/contabilidad"
-              className="group flex flex-col items-start gap-4 border border-[color:var(--line)] bg-white p-5 transition-all duration-300 hover:border-[color:var(--accent)] hover:shadow-[0_18px_40px_-28px_rgba(224,13,69,0.45)] md:gap-5 md:p-7 md:hover:-translate-y-1"
-            >
-              <span className="text-[color:var(--accent)] transition-transform duration-300 group-hover:scale-105">
-                <AccountingIcon />
-              </span>
-              <div>
-                <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[color:var(--ink)]">
-                  {t.dashboard.accounting}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">
-                  {t.dashboard.accountingDesc}
-                </p>
-              </div>
-            </Link>
-          )}
+        <div className="mt-10 border-t border-[color:var(--line)] pt-8">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--accent)]">
+            {groups.length + 1}
+          </p>
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--ink)]">
+            {t.dashboard.todayTitle}
+          </h2>
+          <p className="mt-0.5 max-w-2xl text-sm text-[color:var(--muted)]">{t.dashboard.todayHint}</p>
         </div>
 
         <AdminAlarms

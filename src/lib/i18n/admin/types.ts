@@ -86,6 +86,14 @@ export type AdminDictionary = {
     accountingDesc: string;
     billing: string;
     billingDesc: string;
+    groupSite: string;
+    groupSiteHint: string;
+    groupWorkshops: string;
+    groupWorkshopsHint: string;
+    groupOps: string;
+    groupOpsHint: string;
+    todayTitle: string;
+    todayHint: string;
   };
   footer: {
     label: string;
