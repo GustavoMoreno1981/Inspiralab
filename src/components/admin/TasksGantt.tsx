@@ -40,41 +40,32 @@ function formatFullDay(value: string, locale: string, fallback: string) {
   });
 }
 
-function buildTicks(min: number, max: number) {
-  const spanDays = Math.max(1, Math.round((max - min) / DAY));
-  const raw: number[] = [min];
-  if (spanDays <= 16) {
-    const step = spanDays <= 8 ? 1 : 2;
-    for (let t = addDays(min, step); t < max; t = addDays(t, step)) raw.push(t);
-  } else if (spanDays <= 140) {
-    const start = new Date(min);
-    const weekday = start.getUTCDay();
-    const toMonday = weekday === 1 ? 0 : weekday === 0 ? 1 : 8 - weekday;
-    for (let t = addDays(min, toMonday || 7); t < max; t = addDays(t, 7)) raw.push(t);
-  } else {
-    const start = new Date(min);
-    let year = start.getUTCFullYear();
-    let month = start.getUTCMonth() + (start.getUTCDate() > 1 ? 1 : 0);
-    let cursor = Date.UTC(year, month, 1);
-    while (cursor < max) {
-      if (cursor > min) raw.push(cursor);
-      month += 1;
-      if (month > 11) {
-        month = 0;
-        year += 1;
-      }
-      cursor = Date.UTC(year, month, 1);
+function monthBands(min: number, max: number, span: number, locale: string) {
+  const bands: { key: string; label: string; width: number }[] = [];
+  const start = new Date(min);
+  let year = start.getUTCFullYear();
+  let month = start.getUTCMonth();
+  let cursor = min;
+  while (cursor < max) {
+    const next = Date.UTC(year, month + 1, 1);
+    const end = Math.min(next, max);
+    bands.push({
+      key: `${year}-${month}`,
+      label: new Date(cursor).toLocaleDateString(locale, {
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+      width: ((end - cursor) / span) * 100,
+    });
+    cursor = end;
+    month += 1;
+    if (month > 11) {
+      month = 0;
+      year += 1;
     }
   }
-  raw.push(max);
-  const unique = [...new Set(raw)].sort((a, b) => a - b);
-  if (unique.length <= 8) return unique;
-  const step = Math.ceil((unique.length - 1) / 7);
-  const thinned = unique.filter((_, index) => index % step === 0);
-  if (thinned[thinned.length - 1] !== unique[unique.length - 1]) {
-    thinned.push(unique[unique.length - 1]);
-  }
-  return thinned;
+  return bands;
 }
 
 function escapeHtml(value: string) {
@@ -118,7 +109,7 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
     min = addDays(min, -1);
     max = addDays(max, 1);
     const span = Math.max(max - min, DAY);
-    return { min, max, span, ticks: buildTicks(min, max) };
+    return { min, max, span };
   })();
 
   function empty(message: string) {
@@ -156,30 +147,43 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
 
   const showToday = today >= timeline.min && today <= timeline.max;
   const todayLeft = ((today - timeline.min) / timeline.span) * 100;
+  const bands = monthBands(timeline.min, timeline.max, timeline.span, dateLocale);
+  const chartMin = Math.max(1040, 260 + bands.length * 150);
+
+  function rangeLabel(start: number, end: number) {
+    return `${formatDayLabel(start, dateLocale)} – ${formatDayLabel(end, dateLocale)}`;
+  }
 
   function exportPdf() {
     if (!timeline) return;
     const legend = (Object.keys(colors) as TaskStatus[])
       .map(
         (status) =>
-          `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 12px 6px 0;font-size:12px;"><i style="display:inline-block;width:10px;height:10px;background:${colors[status].bg};"></i>${escapeHtml(colors[status].label)}</span>`,
+          `<span class="legend"><i style="background:${colors[status].bg}"></i>${escapeHtml(colors[status].label)}</span>`,
       )
       .join("");
 
-    const tickLabels = timeline.ticks
-      .map((tick, index) => {
-        const left = ((tick - timeline.min) / timeline.span) * 100;
-        const shift = index === 0 ? "0" : index === timeline.ticks.length - 1 ? "-100%" : "-50%";
-        return `<span style="position:absolute;left:${left}%;transform:translateX(${shift});font-size:10px;color:#666;white-space:nowrap;">${escapeHtml(formatDayLabel(tick, dateLocale))}</span>`;
-      })
+    const monthHtml = bands
+      .map(
+        (band) =>
+          `<div class="month" style="width:${band.width}%">${escapeHtml(band.label)}</div>`,
+      )
       .join("");
-
-    const todayMark = showToday
-      ? `<span style="position:absolute;left:${todayLeft}%;top:0;bottom:0;width:2px;background:#111;"></span>`
+    const todayHtml = showToday
+      ? `<div class="today" style="left:${todayLeft}%"><span>${escapeHtml(t.tasks.ganttToday)}</span></div>`
       : "";
+    const todayLine = showToday ? `<div class="today" style="left:${todayLeft}%"></div>` : "";
+    const scale = `<div class="scale"><div></div><div class="months">${monthHtml}${todayHtml}</div></div>`;
 
     const body = rows
       .map((row) => {
+        const photo = row.photo
+          ? `<img src="${escapeHtml(row.photo)}" alt="" />`
+          : `<div class="avatar">${escapeHtml(row.name.slice(0, 1).toUpperCase())}</div>`;
+        const count =
+          row.activities.length === 1
+            ? t.tasks.ganttOne
+            : formatAdmin(t.tasks.ganttMany, { count: row.activities.length });
         const bars = row.activities
           .map((activity) => {
             const start = parseDay(activity.date);
@@ -188,44 +192,34 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
             const progress = getActivityProgress(activity);
             const from = formatFullDay(activity.date, dateLocale, t.tasks.ganttNoStart);
             const to = formatFullDay(activity.finishedDate, dateLocale, t.tasks.ganttNoEnd);
-            let bar = `<div style="height:14px;background:#eee;"></div>`;
+            let mark = `<div class="missing">${escapeHtml(t.tasks.ganttNoStart)}</div>`;
             if (start != null) {
               const end = Math.max(endRaw ?? start, start);
               const left = ((start - timeline.min) / timeline.span) * 100;
-              const width = Math.max(((end - start + DAY) / timeline.span) * 100, 1.5);
-              bar = `<div style="position:relative;height:22px;">
-                ${todayMark}
-                <div style="position:absolute;left:${left}%;width:${width}%;top:4px;height:14px;background:${status.bg}33;border:1px solid ${status.bg};overflow:hidden;">
-                  <div style="height:100%;width:${progress}%;background:${status.bg};"></div>
-                </div>
-              </div>`;
+              const width = Math.max(((end - start + DAY) / timeline.span) * 100, 0.6);
+              const labelOnRight = left + width < 68;
+              const whenStyle = labelOnRight
+                ? `left:${left + width}%;margin-left:6px;`
+                : `left:${left}%;transform:translateX(calc(-100% - 6px));`;
+              mark = `<div class="bar" style="left:${left}%;width:${width}%;background:${status.bg}33;border-color:${status.bg};"><div style="width:${progress}%;background:${status.bg};"></div></div>
+                <div class="when" style="${whenStyle}color:${status.bg};">${escapeHtml(rangeLabel(start, end))}</div>
+                ${todayLine}`;
             }
-            return `<tr>
-              <td style="padding:8px;border:1px solid #ddd;font-size:12px;font-weight:700;">${escapeHtml(activity.title)}</td>
-              <td style="padding:8px;border:1px solid #ddd;font-size:11px;white-space:nowrap;">${escapeHtml(from)}</td>
-              <td style="padding:8px;border:1px solid #ddd;font-size:11px;white-space:nowrap;">${escapeHtml(to)}</td>
-              <td style="padding:8px;border:1px solid #ddd;font-size:11px;"><span style="color:${status.bg};font-weight:700;">${escapeHtml(status.label)}</span></td>
-              <td style="padding:8px;border:1px solid #ddd;font-size:11px;">${progress}%</td>
-              <td style="padding:8px;border:1px solid #ddd;min-width:220px;">${bar}</td>
-            </tr>`;
+            return `<div class="gantt-row">
+              <div class="side">
+                <b>${escapeHtml(activity.title)}</b>
+                <small style="color:${status.bg}">${escapeHtml(status.label)} · ${progress}%</small>
+                <small>${escapeHtml(from)} → ${escapeHtml(to)}</small>
+              </div>
+              <div class="track">${monthHtml.replaceAll('class="month"', 'class="lane"')}${mark}</div>
+            </div>`;
           })
           .join("");
-        return `<h2 style="font-size:14px;margin:18px 0 6px;">${escapeHtml(row.name)}</h2>
-          <table style="width:100%;border-collapse:collapse;">
-            <thead>
-              <tr>
-                <th style="text-align:left;padding:8px;border:1px solid #ddd;background:#f5f5f5;font-size:10px;">${escapeHtml(t.common.title)}</th>
-                <th style="text-align:left;padding:8px;border:1px solid #ddd;background:#f5f5f5;font-size:10px;">${escapeHtml(t.common.start)}</th>
-                <th style="text-align:left;padding:8px;border:1px solid #ddd;background:#f5f5f5;font-size:10px;">${escapeHtml(t.common.end)}</th>
-                <th style="text-align:left;padding:8px;border:1px solid #ddd;background:#f5f5f5;font-size:10px;">${escapeHtml(t.common.status)}</th>
-                <th style="text-align:left;padding:8px;border:1px solid #ddd;background:#f5f5f5;font-size:10px;">${escapeHtml(t.tasks.ganttLegendProgress)}</th>
-                <th style="text-align:left;padding:8px;border:1px solid #ddd;background:#f5f5f5;font-size:10px;">
-                  <div style="position:relative;height:16px;">${tickLabels}${showToday ? `<span style="position:absolute;left:${todayLeft}%;top:-2px;font-size:9px;font-weight:700;">${escapeHtml(t.tasks.ganttToday)}</span>` : ""}</div>
-                </th>
-              </tr>
-            </thead>
-            <tbody>${bars}</tbody>
-          </table>`;
+        return `<section class="person-block">
+          <div class="person">${photo}<div><strong>${escapeHtml(row.name)}</strong><div class="count">${escapeHtml(count)}</div></div></div>
+          ${scale}
+          ${bars}
+        </section>`;
       })
       .join("");
 
@@ -235,10 +229,32 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
   <meta charset="utf-8" />
   <title>${escapeHtml(t.tasks.ganttTitle)}</title>
   <style>
-    body { font-family: system-ui, sans-serif; color: #111; padding: 24px; margin: 0; }
-    h1 { font-size: 22px; margin: 0 0 6px; }
-    .muted { color: #555; font-size: 12px; margin: 0 0 12px; max-width: 720px; }
-    @media print { body { padding: 0; } @page { margin: 12mm; size: landscape; } }
+    body { font-family: system-ui, sans-serif; color: #111; padding: 20px; margin: 0; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .muted { color: #555; font-size: 12px; margin: 0 0 8px; }
+    .legend { display: inline-flex; align-items: center; gap: 6px; margin: 0 12px 8px 0; font-size: 12px; }
+    .legend i { width: 10px; height: 10px; display: inline-block; }
+    .person-block { margin: 16px 0 22px; page-break-inside: avoid; }
+    .person { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .person img, .avatar { width: 40px; height: 40px; object-fit: cover; }
+    .avatar { display: flex; align-items: center; justify-content: center; background: #f3f3f3; font-weight: 700; }
+    .count { color: #666; font-size: 12px; }
+    .scale, .gantt-row { display: grid; grid-template-columns: 230px 1fr; }
+    .months, .track { position: relative; display: flex; min-height: 28px; background: #fafafa; }
+    .month, .lane { box-sizing: border-box; border-left: 1px solid #ddd; font-size: 11px; font-weight: 700; padding: 6px 4px; overflow: hidden; white-space: nowrap; }
+    .lane { padding: 0; font-size: 0; }
+    .track { height: 42px; }
+    .today { position: absolute; top: 0; bottom: 0; width: 2px; background: #111; z-index: 2; }
+    .today span { position: absolute; top: 0; left: 3px; font-size: 9px; font-weight: 700; background: #fff; }
+    .bar { position: absolute; top: 12px; height: 16px; border: 1px solid; z-index: 1; }
+    .bar > div { height: 100%; }
+    .when { position: absolute; top: 11px; font-size: 11px; font-weight: 700; white-space: nowrap; background: #fff; padding: 0 4px; z-index: 3; }
+    .side { padding: 6px 10px 6px 0; }
+    .side b { display: block; font-size: 12px; }
+    .side small { display: block; color: #555; font-size: 11px; }
+    .missing { font-size: 11px; color: #777; padding: 12px; }
+    .gantt-row { border-top: 1px solid #eee; }
+    @media print { body { padding: 0; } @page { margin: 10mm; size: landscape; } }
   </style>
 </head>
 <body>
@@ -307,30 +323,25 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
       </div>
 
       <div className="overflow-x-auto border border-[color:var(--line)] bg-white">
-        <div className="min-w-[860px]">
+        <div style={{ minWidth: chartMin }}>
           <div className="grid grid-cols-[240px_minmax(0,1fr)] border-b border-[color:var(--line)] bg-[color:var(--mist)]/70">
             <div className="px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
               {t.tasks.ganttMember}
             </div>
-            <div className="relative h-10 px-3">
-              {timeline.ticks.map((tick, index) => {
-                const left = ((tick - timeline.min) / timeline.span) * 100;
-                const shift =
-                  index === 0 ? "translateX(0)" : index === timeline.ticks.length - 1 ? "translateX(-100%)" : "translateX(-50%)";
-                return (
-                  <span
-                    key={tick}
-                    className="absolute top-3 whitespace-nowrap text-[10px] font-semibold text-[color:var(--muted)]"
-                    style={{ left: `${left}%`, transform: shift }}
-                  >
-                    {formatDayLabel(tick, dateLocale)}
-                  </span>
-                );
-              })}
+            <div className="relative flex min-h-10">
+              {bands.map((band) => (
+                <div
+                  key={band.key}
+                  className="truncate border-l border-[color:var(--line)] px-2 py-2 text-[11px] font-bold text-[color:var(--ink)]"
+                  style={{ width: `${band.width}%` }}
+                >
+                  {band.label}
+                </div>
+              ))}
               {showToday ? (
                 <span
-                  className="absolute top-1 text-[10px] font-bold text-[color:var(--ink)]"
-                  style={{ left: `${todayLeft}%`, transform: "translateX(-50%)" }}
+                  className="absolute top-1 z-10 bg-white px-1 text-[10px] font-bold text-[color:var(--ink)]"
+                  style={{ left: `${todayLeft}%` }}
                 >
                   {t.tasks.ganttToday}
                 </span>
@@ -343,9 +354,9 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
               <div className="flex items-center gap-3 border-b border-[color:var(--line)] bg-[color:var(--mist)]/40 px-4 py-2">
                 {row.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={row.photo} alt="" className="h-8 w-8 object-cover" />
+                  <img src={row.photo} alt="" className="h-10 w-10 object-cover" />
                 ) : (
-                  <div className="flex h-8 w-8 items-center justify-center bg-white text-xs font-bold text-[color:var(--ink)]">
+                  <div className="flex h-10 w-10 items-center justify-center bg-white text-sm font-bold text-[color:var(--ink)]">
                     {row.name.slice(0, 1).toUpperCase()}
                   </div>
                 )}
@@ -371,7 +382,7 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
                 const width =
                   start == null || end == null
                     ? 0
-                    : Math.max(((end - start + DAY) / timeline.span) * 100, 1.5);
+                    : Math.max(((end - start + DAY) / timeline.span) * 100, 0.4);
 
                 return (
                   <div
@@ -393,41 +404,56 @@ export function TasksGantt({ members, activities, onOpenActivity }: Props) {
                         {formatAdmin(t.tasks.ganttFromTo, { from, to })} · {progress}%
                       </p>
                     </button>
-                    <div className="relative min-h-16 px-3">
-                      {timeline.ticks.map((tick) => (
-                        <span
-                          key={tick}
-                          className="pointer-events-none absolute inset-y-0 w-px bg-[color:var(--line)]"
-                          style={{ left: `calc(0.75rem + ((100% - 1.5rem) * ${(tick - timeline.min) / timeline.span}))` }}
-                          aria-hidden
-                        />
-                      ))}
+                    <div className="relative h-14">
+                      <div className="pointer-events-none absolute inset-0 flex" aria-hidden>
+                        {bands.map((band) => (
+                          <div
+                            key={band.key}
+                            className="h-full border-l border-[color:var(--line)]"
+                            style={{ width: `${band.width}%` }}
+                          />
+                        ))}
+                      </div>
                       {showToday ? (
                         <span
-                          className="pointer-events-none absolute inset-y-0 w-0.5 bg-[color:var(--ink)]"
-                          style={{ left: `calc(0.75rem + ((100% - 1.5rem) * ${todayLeft / 100}))` }}
+                          className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-[color:var(--ink)]"
+                          style={{ left: `${todayLeft}%` }}
                           aria-hidden
                         />
                       ) : null}
-                      {start == null ? (
-                        <p className="relative flex h-full items-center text-xs text-[color:var(--muted)]">
+                      {start == null || end == null ? (
+                        <p className="relative flex h-full items-center px-3 text-xs text-[color:var(--muted)]">
                           {t.tasks.ganttNoStart}
                         </p>
                       ) : (
-                        <div className="relative flex h-full items-center">
+                        <>
                           <div
-                            className="h-3.5 overflow-hidden border"
+                            className="absolute top-4 z-[1] h-5 overflow-hidden border"
                             style={{
-                              marginLeft: `${left}%`,
+                              left: `${left}%`,
                               width: `${width}%`,
                               backgroundColor: `${status.bg}33`,
                               borderColor: status.bg,
                             }}
-                            title={`${activity.title} · ${progress}%`}
+                            title={rangeLabel(start, end)}
                           >
                             <div className="h-full" style={{ width: `${progress}%`, backgroundColor: status.bg }} />
                           </div>
-                        </div>
+                          <span
+                            className="absolute top-4 z-[2] whitespace-nowrap bg-white/95 px-1 text-[11px] font-bold leading-5"
+                            style={
+                              left + width < 68
+                                ? { left: `calc(${left + width}% + 6px)`, color: status.bg }
+                                : {
+                                    left: `${left}%`,
+                                    transform: "translateX(calc(-100% - 6px))",
+                                    color: status.bg,
+                                  }
+                            }
+                          >
+                            {rangeLabel(start, end)}
+                          </span>
+                        </>
                       )}
                     </div>
                   </div>
