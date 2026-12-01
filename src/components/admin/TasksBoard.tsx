@@ -2487,24 +2487,26 @@ export function TasksBoard() {
                                       {t.tasks.reviewMessages} ({(activity.reviewMessages || []).length})
                                     </button>
                                   )}
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setExpandedActivityId(expanded ? null : activity.id)
-                                    }
-                                    className="border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold"
-                                  >
-                                    {activity.tasks.length
-                                      ? `${t.tasks.tasksSection} (${activity.tasks.length})`
-                                      : `${t.common.add} ${t.tasks.tasksSection.toLowerCase()}`}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => removeActivity(activity.id)}
-                                    className="px-3 py-1.5 text-xs font-semibold text-[color:var(--accent)] sm:ml-auto"
-                                  >
-                                    {t.common.delete}
-                                  </button>
+                                  <div className="ml-auto flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExpandedActivityId(expanded ? null : activity.id)
+                                      }
+                                      className="bg-[color:var(--accent)] px-4 py-2 text-sm font-bold text-white shadow-sm"
+                                    >
+                                      {activity.tasks.length
+                                        ? `+ ${t.tasks.tasksSection} (${activity.tasks.length})`
+                                        : `+ ${t.common.add} ${t.tasks.tasksSection.toLowerCase()}`}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeActivity(activity.id)}
+                                      className="border border-[color:var(--accent)] px-3 py-2 text-xs font-semibold text-[color:var(--accent)]"
+                                    >
+                                      {t.common.delete}
+                                    </button>
+                                  </div>
                                 </div>
                                 <div className="space-y-4">
                                   <label className="block space-y-1">
