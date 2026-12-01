@@ -86,14 +86,6 @@ export type AdminDictionary = {
     accountingDesc: string;
     billing: string;
     billingDesc: string;
-    groupSite: string;
-    groupSiteHint: string;
-    groupWorkshops: string;
-    groupWorkshopsHint: string;
-    groupOps: string;
-    groupOpsHint: string;
-    todayTitle: string;
-    todayHint: string;
   };
   footer: {
     label: string;
@@ -751,6 +743,7 @@ export type AdminDictionary = {
     pendingReviewTitle: string;
     endDate: string;
     status: string;
+    byState: string;
     levels: {
       done: string;
       dueSoonReview: string;

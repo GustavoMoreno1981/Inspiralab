@@ -535,27 +535,25 @@ export function AdminDailyBriefing({
 
   if (loading) {
     return (
-      <section className="mt-6 border border-[color:var(--line)] bg-white p-5">
+      <section className="mt-8 border border-[color:var(--line)] bg-white p-5">
         <p className="text-sm text-[color:var(--muted)]">{t.briefing.loading}</p>
       </section>
     );
   }
 
   return (
-    <section className="mt-6 space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <section className="mt-8 border border-[color:var(--line)] bg-white">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[color:var(--line)] px-4 py-4 md:px-5">
+        <div className="min-w-0">
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)]">
             {t.briefing.title}
           </h2>
-          <p className="mt-1 text-sm text-[color:var(--muted)]">
-            {t.briefing.subtitle} {todayLabel}.
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-[color:var(--muted)]">
+            {t.briefing.subtitle}
           </p>
-          <p className="mt-2 text-sm italic text-[color:var(--ink)]">
-            “{dailyQuote.text}” — {dailyQuote.author}
-          </p>
+          <p className="mt-1 text-sm font-semibold capitalize text-[color:var(--ink)]">{todayLabel}</p>
         </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+        <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/tareas"
             className="border border-[color:var(--line)] bg-white px-3 py-2 text-center text-xs font-semibold"
@@ -580,41 +578,53 @@ export function AdminDailyBriefing({
         </div>
       </div>
 
-      <p className="border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)]">
-        <span className="font-semibold text-[color:var(--accent)]">
-          {dailyPsalm.reference}
-        </span>
-        <span className="mt-1 block italic text-[color:var(--muted)]">
-          {dailyPsalm.text}
-        </span>
-      </p>
+      <div className="grid gap-3 border-b border-[color:var(--line)] bg-[color:var(--mist)]/50 px-4 py-4 md:grid-cols-2 md:px-5">
+        <p className="text-sm text-[color:var(--ink)]">
+          <span className="block text-[11px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+            {dailyQuote.author}
+          </span>
+          <span className="mt-1 block italic">“{dailyQuote.text}”</span>
+        </p>
+        <p className="text-sm text-[color:var(--ink)]">
+          <span className="block font-semibold text-[color:var(--accent)]">
+            {dailyPsalm.reference}
+          </span>
+          <span className="mt-1 block italic text-[color:var(--muted)]">
+            {dailyPsalm.text}
+          </span>
+        </p>
+      </div>
 
       {rows.length === 0 ? (
-        <div className="border border-[color:var(--line)] bg-white px-4 py-8 text-center text-sm text-[color:var(--muted)]">
+        <div className="px-4 py-8 text-center text-sm text-[color:var(--muted)]">
           {t.briefing.noMembers}
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 p-4 sm:grid-cols-2 md:p-5">
           {rows.map(({ member, pendingCount, pendingQueued, inProgress, pendingReview }) => {
             const clear = pendingCount === 0 && !pendingQueued.length && !inProgress.length && !pendingReview.length;
             return (
             <article
               key={member.id}
-              className="border border-[color:var(--line)] bg-white p-4"
+              className="min-w-0 border border-[color:var(--line)] bg-white p-4"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-3">
                 <MemberPhoto name={member.name} photo={member.photo} />
                 <div className="min-w-0">
                   <p className="break-words font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                     {member.name}
                   </p>
-                  <p className="break-words text-xs text-[color:var(--muted)] [overflow-wrap:anywhere]">
-                    {formatAdmin(t.briefing.pendingCount, {
-                      count: pendingCount,
-                      inProgress: inProgress.length,
-                      review: pendingReview.length,
-                    })}
-                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className="bg-[color:var(--mist)] px-2 py-1 text-[11px] font-semibold text-[color:var(--ink)]">
+                      {t.briefing.pending} {pendingCount}
+                    </span>
+                    <span className="bg-[color:var(--mist)] px-2 py-1 text-[11px] font-semibold text-[color:var(--accent)]">
+                      {t.briefing.inProgress} {inProgress.length}
+                    </span>
+                    <span className="bg-[color:var(--mist)] px-2 py-1 text-[11px] font-semibold text-[#a16207]">
+                      {t.briefing.pendingReview} {pendingReview.length}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -624,14 +634,14 @@ export function AdminDailyBriefing({
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
                       {t.briefing.pending}
                     </p>
-                    <ul className="space-y-3">
+                    <ul className="space-y-2">
                       {pendingQueued.map((activity) => {
                         const partners = board
                           ? coAssignees(activity, member.id, board.members)
                           : [];
                         const note = latestNote(activity);
                         return (
-                          <li key={activity.id}>
+                          <li key={activity.id} className="border border-[color:var(--line)] px-3 py-2">
                             <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                               {activity.title}
                             </p>
@@ -664,14 +674,14 @@ export function AdminDailyBriefing({
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--accent)]">
                       {t.briefing.inProgress}
                     </p>
-                    <ul className="space-y-3">
+                    <ul className="space-y-2">
                       {inProgress.map((activity) => {
                         const partners = board
                           ? coAssignees(activity, member.id, board.members)
                           : [];
                         const note = latestNote(activity);
                         return (
-                          <li key={activity.id}>
+                          <li key={activity.id} className="border border-[color:var(--line)] px-3 py-2">
                             <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                               {activity.title}
                             </p>
@@ -701,7 +711,7 @@ export function AdminDailyBriefing({
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-[#a16207]">
                       {t.briefing.pendingReview}
                     </p>
-                    <ul className="space-y-3">
+                    <ul className="space-y-2">
                       {pendingReview.map((activity) => {
                         const partners = board
                           ? coAssignees(activity, member.id, board.members)
@@ -709,7 +719,7 @@ export function AdminDailyBriefing({
                         const note = latestNote(activity);
                         const link = reviewLink(activity);
                         return (
-                          <li key={activity.id}>
+                          <li key={activity.id} className="border border-[color:var(--line)] px-3 py-2">
                             <p className="break-words text-sm font-semibold text-[color:var(--ink)] [overflow-wrap:anywhere]">
                               {activity.title}
                             </p>

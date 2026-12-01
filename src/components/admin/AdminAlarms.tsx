@@ -245,27 +245,33 @@ export function AdminAlarms({
 
   if (loading) {
     return (
-      <section id="alarmas" className="mt-6 scroll-mt-6 border border-[color:var(--line)] bg-white p-5">
+      <section id="alarmas" className="mt-10 scroll-mt-6 border border-[color:var(--line)] bg-white p-5">
         <p className="text-sm text-[color:var(--muted)]">{t.alarms.loading}</p>
       </section>
     );
   }
 
   return (
-    <section id="alarmas" className="mt-6 scroll-mt-6 space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)]">
-            {t.alarms.title}
-          </h2>
-          <p className="mt-1 text-sm text-[color:var(--muted)]">
-            {t.alarms.subtitle}
-            {attentionCount > 0
-              ? ` ${formatAdmin(t.alarms.attentionPending, { count: attentionCount })}`
-              : ` ${t.alarms.allClear}`}
-          </p>
-        </div>
-        <div className="grid w-full grid-cols-2 gap-2 text-xs font-semibold sm:flex sm:w-auto sm:flex-wrap">
+    <section id="alarmas" className="mt-10 scroll-mt-6 border border-[color:var(--line)] bg-white">
+      <div className="border-b border-[color:var(--line)] px-4 py-4 md:px-5">
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)]">
+          {t.alarms.title}
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
+          {t.alarms.subtitle}
+        </p>
+        <p className="mt-2 text-sm font-semibold text-[color:var(--ink)]">
+          {attentionCount > 0
+            ? formatAdmin(t.alarms.attentionPending, { count: attentionCount })
+            : t.alarms.allClear}
+        </p>
+      </div>
+
+      <div className="border-b border-[color:var(--line)] bg-[color:var(--mist)]/50 px-4 py-3 md:px-5">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[color:var(--muted)]">
+          {t.alarms.byState}
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {(
             [
               ["red", counts.red],
@@ -274,36 +280,56 @@ export function AdminAlarms({
               ["green", counts.green],
               ["gray", counts.gray],
             ] as const
-          ).map(([level, count]) => (
-            <button
-              key={level}
-              type="button"
-              onClick={() => setFilter(level)}
-              className="flex items-center gap-1.5 border border-[color:var(--line)] bg-white px-2.5 py-2 text-left text-[color:var(--muted)] transition hover:border-[color:var(--ink)] hover:text-[color:var(--ink)]"
-              title={formatAdmin(t.alarms.viewTasksTitle, {
-                label: levelLabels[level].label,
-              })}
-            >
-              <SemaphoreDot level={level} label={levelLabels[level].label} size="sm" />
-              {levelLabels[level].label}: {count}
-            </button>
-          ))}
+          ).map(([level, count]) => {
+            const active = filter === level;
+            return (
+              <button
+                key={level}
+                type="button"
+                onClick={() => setFilter(level)}
+                className={`flex min-w-0 items-center gap-1.5 border px-2.5 py-2 text-left text-xs font-semibold ${
+                  active
+                    ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
+                    : "border-[color:var(--line)] bg-white text-[color:var(--muted)] hover:border-[color:var(--ink)] hover:text-[color:var(--ink)]"
+                }`}
+                title={formatAdmin(t.alarms.viewTasksTitle, {
+                  label: levelLabels[level].label,
+                })}
+              >
+                <SemaphoreDot level={level} label={levelLabels[level].label} size="sm" />
+                <span className="min-w-0 break-words leading-tight">
+                  {levelLabels[level].label}: {count}
+                </span>
+              </button>
+            );
+          })}
           <button
             type="button"
             onClick={() => setFilter("pending_review")}
-            className="flex items-center gap-1.5 border border-[color:var(--line)] bg-white px-2.5 py-2 text-left text-[color:var(--muted)] transition hover:border-[color:var(--ink)] hover:text-[color:var(--ink)]"
+            className={`flex min-w-0 items-center gap-1.5 border px-2.5 py-2 text-left text-xs font-semibold ${
+              filter === "pending_review"
+                ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
+                : "border-[color:var(--line)] bg-white text-[color:var(--muted)] hover:border-[color:var(--ink)] hover:text-[color:var(--ink)]"
+            }`}
             title={t.alarms.pendingReviewTitle}
           >
             <SemaphoreDot level="yellow" label={t.alarms.reasons.pending_review} size="sm" />
-            {t.alarms.reasons.pending_review}: {pendingReviewCount}
+            <span className="min-w-0 break-words leading-tight">
+              {t.alarms.reasons.pending_review}: {pendingReviewCount}
+            </span>
           </button>
         </div>
       </div>
 
-      <div className={`grid gap-5 ${showBudget ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+      <div className="grid gap-4 p-4 md:grid-cols-2 md:p-5">
         <div className="border border-[color:var(--line)] bg-white">
           <div className="flex items-center justify-between gap-2 border-b border-[color:var(--line)] px-4 py-3">
-            <h3 className="font-semibold">{t.alarms.tasks}</h3>
+            <h3 className="font-semibold">
+              {t.alarms.tasks}
+              <span className="ml-2 text-xs font-semibold text-[color:var(--muted)]">
+                {overdueAlarms.length + dueSoonAlarms.length}
+              </span>
+            </h3>
             <Link href="/admin/tareas" className="text-xs font-semibold text-[color:var(--accent)]">
               {t.alarms.goToTasks}
             </Link>
@@ -370,7 +396,12 @@ export function AdminAlarms({
 
         <div className="border border-[color:var(--line)] bg-white">
           <div className="flex items-center justify-between gap-2 border-b border-[color:var(--line)] px-4 py-3">
-            <h3 className="font-semibold">{t.alarms.reasons.pending_review}</h3>
+            <h3 className="font-semibold">
+              {t.alarms.reasons.pending_review}
+              <span className="ml-2 text-xs font-semibold text-[color:var(--muted)]">
+                {pendingReviewAlarms.length}
+              </span>
+            </h3>
             <Link href="/admin/tareas" className="text-xs font-semibold text-[color:var(--accent)]">
               {t.alarms.goToTasks}
             </Link>
@@ -389,7 +420,12 @@ export function AdminAlarms({
 
         <div className="border border-[color:var(--line)] bg-white">
           <div className="flex items-center justify-between gap-2 border-b border-[color:var(--line)] px-4 py-3">
-            <h3 className="font-semibold">{t.alarms.doneTasks}</h3>
+            <h3 className="font-semibold">
+              {t.alarms.doneTasks}
+              <span className="ml-2 text-xs font-semibold text-[color:var(--muted)]">
+                {doneAlarms.length}
+              </span>
+            </h3>
             <Link href="/admin/tareas" className="text-xs font-semibold text-[color:var(--accent)]">
               {t.alarms.goToTasks}
             </Link>
@@ -409,7 +445,12 @@ export function AdminAlarms({
         {showBudget && (
           <div className="border border-[color:var(--line)] bg-white">
             <div className="flex items-center justify-between gap-2 border-b border-[color:var(--line)] px-4 py-3">
-              <h3 className="font-semibold">{t.alarms.budget}</h3>
+              <h3 className="font-semibold">
+                {t.alarms.budget}
+                <span className="ml-2 text-xs font-semibold text-[color:var(--muted)]">
+                  {budgetAlarms.length}
+                </span>
+              </h3>
               <Link
                 href="/admin/contabilidad"
                 className="text-xs font-semibold text-[color:var(--accent)]"

@@ -86,14 +86,6 @@ export const adminEs: AdminDictionary = {
     accountingDesc: "Ingresos, egresos y control financiero.",
     billing: "Cuentas de cobro",
     billingDesc: "Sube tu cuenta de cobro y registra las actividades del periodo.",
-    groupSite: "Sitio público",
-    groupSiteHint: "Textos e imágenes que ve quien entra a la página.",
-    groupWorkshops: "Talleres",
-    groupWorkshopsHint: "Crearlos, ponerlos en el calendario y revisar la encuesta.",
-    groupOps: "Equipo y dinero",
-    groupOpsHint: "Tareas del equipo, contabilidad y cuentas de cobro.",
-    todayTitle: "Lo de hoy",
-    todayHint: "Alarmas del equipo y el resumen del día.",
   },
   footer: {
     label: "Inspiralab · Panel de administración",
@@ -772,6 +764,7 @@ export const adminEs: AdminDictionary = {
     pendingReviewTitle: "Ver tareas pendientes por revisión",
     endDate: "Fin",
     status: "Estado",
+    byState: "Por estado",
     levels: {
       done: "Terminada",
       dueSoonReview: "Por vencer / revisión",
