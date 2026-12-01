@@ -30,6 +30,7 @@ import { AccountingReports } from "@/components/admin/AccountingReports";
 import { BillingAdminPanel } from "@/components/admin/BillingAdminPanel";
 import { BUDGET_WARNING_PERCENT, getBudgetAlarm } from "@/lib/alarms";
 import { useToast } from "@/components/admin/AdminToast";
+import { formatAdmin } from "@/lib/i18n/admin/helpers";
 
 type Tab = "summary" | "budget" | "beneficiaries" | "activities" | "expenses" | "reports";
 
@@ -54,6 +55,43 @@ function activityAttachments(activity: Activity) {
       ...file,
       category: cat.label,
     })),
+  );
+}
+
+function MoneyBlock({
+  label,
+  hint,
+  cop,
+  rate,
+  tone = "default",
+}: {
+  label: string;
+  hint?: string;
+  cop: number;
+  rate: number;
+  tone?: "default" | "good" | "bad";
+}) {
+  const amountClass =
+    tone === "good"
+      ? "text-[#177245]"
+      : tone === "bad"
+        ? "text-[color:var(--accent)]"
+        : "text-[color:var(--ink)]";
+  return (
+    <div className="min-w-0 border border-[color:var(--line)] bg-white p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+        {label}
+      </p>
+      {hint ? (
+        <p className="mt-1 text-xs leading-snug text-[color:var(--muted)]">{hint}</p>
+      ) : null}
+      <p
+        className={`mt-3 break-words font-[family-name:var(--font-display)] text-xl font-bold ${amountClass}`}
+      >
+        {formatUsdFromCop(cop, rate)}
+      </p>
+      <p className="text-sm text-[color:var(--muted)]">{formatCop(cop)}</p>
+    </div>
   );
 }
 
@@ -684,21 +722,6 @@ export function AccountingBoard() {
         actions={
           <>
             <AdminLanguageSwitcher />
-            <label className="flex items-center gap-2 text-xs font-semibold text-[color:var(--muted)]">
-              Año
-              <select
-                value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
-                className="min-w-0 flex-1 border border-[color:var(--line)] bg-white px-2 py-1.5 text-sm text-[color:var(--ink)]"
-              >
-                {[...yearOptions].map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                    {board.budgets.some((b) => b.year === y) ? " · con presupuesto" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
             <Link href="/admin" className="border border-[color:var(--line)] px-3 py-2 text-xs font-semibold">
               {t.common.panel}
             </Link>
@@ -729,41 +752,78 @@ export function AccountingBoard() {
           <BillingAdminPanel onBack={() => setShowBilling(false)} />
         ) : (
           <>
-        <div className="mb-6 flex flex-wrap gap-2 border border-[color:var(--line)] bg-white p-1 w-fit">
+        <nav
+          className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+          aria-label={t.accounting.pageTitle}
+        >
           {(
             [
-              ["summary", t.accounting.tabSummary],
-              ["budget", t.accounting.tabBudget],
-              ["beneficiaries", t.accounting.tabBeneficiaries],
-              ["activities", t.accounting.tabActivities],
-              ["expenses", t.accounting.tabExpenses],
-              ["reports", t.accounting.tabReports],
+              ["summary", "1", t.accounting.tabSummary, t.accounting.tabHintSummary],
+              ["budget", "2", t.accounting.tabBudget, t.accounting.tabHintBudget],
+              ["beneficiaries", "3", t.accounting.tabBeneficiaries, t.accounting.tabHintBeneficiaries],
+              ["activities", "4", t.accounting.tabActivities, t.accounting.tabHintActivities],
+              ["expenses", "5", t.accounting.tabExpenses, t.accounting.tabHintExpenses],
+              ["reports", "6", t.accounting.tabReports, t.accounting.tabHintReports],
             ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`px-3 py-2 text-sm font-semibold ${
-                tab === id ? "bg-[color:var(--accent)] text-white" : ""
-              }`}
+          ).map(([id, step, label, hint]) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                aria-current={active ? "page" : undefined}
+                className={`min-w-0 border px-3 py-2.5 text-left ${
+                  active
+                    ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
+                    : "border-[color:var(--line)] bg-white text-[color:var(--ink)]"
+                }`}
+              >
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wide ${
+                    active ? "text-white/80" : "text-[color:var(--accent)]"
+                  }`}
+                >
+                  {step}
+                </span>
+                <span className="mt-0.5 block text-sm font-bold leading-tight">{label}</span>
+                <span
+                  className={`mt-1 block text-[11px] leading-snug ${
+                    active ? "text-white/80" : "text-[color:var(--muted)]"
+                  }`}
+                >
+                  {hint}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-[color:var(--line)] bg-white px-4 py-3">
+          <p className="max-w-xl text-sm leading-relaxed text-[color:var(--muted)]">
+            {t.accounting.summaryLead}
+          </p>
+          <label className="flex min-w-[9rem] flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+            {t.accounting.viewingYear}
+            <select
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+              className="border border-[color:var(--line)] bg-white px-3 py-2 text-sm font-bold normal-case tracking-normal text-[color:var(--ink)]"
             >
-              {label}
-            </button>
-          ))}
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                  {board.budgets.some((b) => b.year === y)
+                    ? ` · ${t.accounting.yearHasBudget}`
+                    : ""}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {tab === "summary" && (
           <section className="space-y-5">
-            <div>
-              <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold">
-                {t.accounting.control} {year}
-              </h1>
-                <p className="mt-2 text-sm text-[color:var(--muted)]">
-                  Del presupuesto sale lo dispuesto a talleres, salarios y operativos. En cada
-                  taller se cruza lo recibido con lo gastado.
-                </p>
-              </div>
 
             {(() => {
               const budgetAlarm = getBudgetAlarm(board, t, year);
@@ -785,104 +845,187 @@ export function AccountingBoard() {
               );
             })()}
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {[
-                { label: t.accounting.budget, cop: summary.totalCop },
-                { label: t.accounting.salaries, cop: summary.salariesCop },
-                {
-                  label: t.accounting.workshopFunds,
-                  cop: summary.activitiesReceivedCop,
-                },
-                {
-                  label: t.accounting.operational,
-                  cop: summary.expensesCop,
-                },
-                { label: t.accounting.available, cop: summary.availableCop },
-              ].map((card) => (
-                <div key={card.label} className="border border-[color:var(--line)] bg-white p-4">
-                  <p className="text-[10px] font-semibold uppercase text-[color:var(--muted)]">
-                    {card.label}
-                  </p>
-                  <p className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold">
-                    {formatUsdFromCop(card.cop, summary.budget?.usdRate || 4000)}
-                  </p>
-                  <p className="text-sm text-[color:var(--muted)]">{formatCop(card.cop)}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                {
-                  label: t.accounting.received,
-                  cop: summary.activitiesReceivedCop,
-                },
-                {
-                  label: t.accounting.spent,
-                  cop: summary.activitiesSpentCop,
-                },
-                {
-                  label:
-                    summary.activitiesBalanceCop >= 0
-                      ? t.accounting.surplus
-                      : t.accounting.shortfall,
-                  cop: Math.abs(summary.activitiesBalanceCop),
-                },
-              ].map((card) => (
-                <div key={card.label} className="border border-[color:var(--line)] bg-white p-4">
-                  <p className="text-[10px] font-semibold uppercase text-[color:var(--muted)]">
-                    {card.label}
-                  </p>
-                  <p className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold">
-                    {formatUsdFromCop(card.cop, summary.budget?.usdRate || 4000)}
-                  </p>
-                  <p className="text-sm text-[color:var(--muted)]">{formatCop(card.cop)}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="border border-[color:var(--line)] bg-white p-4">
-              <div className="mb-2 flex justify-between text-xs font-semibold">
-                <span className="text-[color:var(--muted)]">Uso del presupuesto</span>
-                <span>{summary.usedPercent}%</span>
-              </div>
-              <div className="h-2 bg-[color:var(--mist)]">
-                <div
-                  className={`h-full transition-all ${
-                    summary.usedPercent > 100
-                      ? "bg-[#dc2626]"
-                      : summary.usedPercent >= BUDGET_WARNING_PERCENT
-                        ? "bg-[#ca8a04]"
-                        : "bg-[color:var(--accent)]"
-                  }`}
-                  style={{ width: `${Math.min(summary.usedPercent, 100)}%` }}
-                />
-              </div>
-              <p className="mt-3 text-sm text-[color:var(--muted)]">
-                {summary.activitiesCount} actividades · {summary.expensesCount} gastos
-                operativos · {board.beneficiaries.length} beneficiarios
-              </p>
-            </div>
-
             {!summary.budget ? (
-              <div className="border border-[color:var(--line)] bg-white p-6">
-                <p className="text-sm text-[color:var(--muted)]">
-                  Aún no hay presupuesto para {year}.
+              <div className="border border-[color:var(--line)] bg-white p-5 md:p-6">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--accent)]">
+                  {t.accounting.startHere}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setTab("budget")}
-                  className="mt-3 text-sm font-semibold text-[color:var(--accent)]"
-                >
-                  Crear presupuesto
-                </button>
+                <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold">
+                  {formatAdmin(t.accounting.noBudgetYet, { year })}
+                </h2>
+                <ol className="mt-5 grid gap-3 md:grid-cols-3">
+                  {(
+                    [
+                      ["1", t.accounting.tabBudget, t.accounting.stepBudgetHint, "budget"],
+                      ["2", t.accounting.tabBeneficiaries, t.accounting.stepPeopleHint, "beneficiaries"],
+                      ["3", t.accounting.tabActivities, t.accounting.stepSpendHint, "activities"],
+                    ] as const
+                  ).map(([step, title, hint, next]) => (
+                    <li key={step} className="border border-[color:var(--line)] p-4">
+                      <p className="text-[11px] font-bold text-[color:var(--accent)]">{step}</p>
+                      <p className="mt-1 font-semibold">{title}</p>
+                      <p className="mt-1 text-sm text-[color:var(--muted)]">{hint}</p>
+                      <button
+                        type="button"
+                        onClick={() => setTab(next)}
+                        className="mt-3 text-sm font-semibold text-[color:var(--accent)]"
+                      >
+                        {title}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
               </div>
-            ) : null}
+            ) : (
+              <>
+                <div className="border border-[color:var(--line)] bg-white">
+                  <div className="border-b border-[color:var(--line)] px-5 py-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--accent)]">
+                      1
+                    </p>
+                    <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold">
+                      {t.accounting.moneyTitle}
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
+                      {t.accounting.moneyHint}
+                    </p>
+                  </div>
+                  <div className="grid gap-0 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+                    <div className="p-5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                        {t.accounting.budget}
+                      </p>
+                      <p className="mt-2 break-words font-[family-name:var(--font-display)] text-3xl font-bold">
+                        {formatUsdFromCop(summary.totalCop, summary.rate)}
+                      </p>
+                      <p className="text-sm text-[color:var(--muted)]">{formatCop(summary.totalCop)}</p>
+                      <p className="mt-3 text-xs text-[color:var(--muted)]">
+                        {t.accounting.rateLabel} {summary.rate}
+                      </p>
+                    </div>
+                    <div className="border-t border-[color:var(--line)] p-5 md:border-t-0 md:border-l">
+                      <div className="mb-2 flex justify-between gap-3 text-xs font-semibold">
+                        <span className="text-[color:var(--muted)]">{t.accounting.usageLabel}</span>
+                        <span>{summary.usedPercent}%</span>
+                      </div>
+                      <div className="h-2 bg-[color:var(--mist)]">
+                        <div
+                          className={`h-full ${
+                            summary.usedPercent > 100
+                              ? "bg-[#dc2626]"
+                              : summary.usedPercent >= BUDGET_WARNING_PERCENT
+                                ? "bg-[#ca8a04]"
+                                : "bg-[color:var(--accent)]"
+                          }`}
+                          style={{ width: `${Math.min(summary.usedPercent, 100)}%` }}
+                        />
+                      </div>
+                      <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                        {t.accounting.available}
+                      </p>
+                      <p
+                        className={`mt-1 break-words font-[family-name:var(--font-display)] text-2xl font-bold ${
+                          summary.availableCop < 0 ? "text-[color:var(--accent)]" : ""
+                        }`}
+                      >
+                        {formatUsdFromCop(summary.availableCop, summary.rate)}
+                      </p>
+                      <p className="text-sm text-[color:var(--muted)]">
+                        {formatCop(summary.availableCop)}
+                      </p>
+                      <p className="mt-2 text-xs text-[color:var(--muted)]">{t.accounting.availableHint}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--accent)]">
+                      2
+                    </p>
+                    <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold">
+                      {t.accounting.splitTitle}
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
+                      {t.accounting.splitHint}
+                    </p>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <MoneyBlock
+                      label={t.accounting.salaries}
+                      hint={t.accounting.salariesHint}
+                      cop={summary.salariesCop}
+                      rate={summary.rate}
+                    />
+                    <MoneyBlock
+                      label={t.accounting.workshopFunds}
+                      hint={t.accounting.workshopFundsHint}
+                      cop={summary.activitiesReceivedCop}
+                      rate={summary.rate}
+                    />
+                    <MoneyBlock
+                      label={t.accounting.operational}
+                      hint={t.accounting.operationalHint}
+                      cop={summary.expensesCop}
+                      rate={summary.rate}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--accent)]">
+                      3
+                    </p>
+                    <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold">
+                      {t.accounting.crossTitle}
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
+                      {t.accounting.crossHint}
+                    </p>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <MoneyBlock
+                      label={t.accounting.received}
+                      cop={summary.activitiesReceivedCop}
+                      rate={summary.rate}
+                    />
+                    <MoneyBlock
+                      label={t.accounting.spent}
+                      cop={summary.activitiesSpentCop}
+                      rate={summary.rate}
+                    />
+                    <MoneyBlock
+                      label={
+                        summary.activitiesBalanceCop >= 0
+                          ? t.accounting.surplus
+                          : t.accounting.shortfall
+                      }
+                      cop={Math.abs(summary.activitiesBalanceCop)}
+                      rate={summary.rate}
+                      tone={summary.activitiesBalanceCop >= 0 ? "good" : "bad"}
+                    />
+                  </div>
+                </div>
+
+                <p className="text-sm text-[color:var(--muted)]">
+                  {formatAdmin(t.accounting.countsLine, {
+                    activities: summary.activitiesCount,
+                    expenses: summary.expensesCount,
+                    people: board.beneficiaries.length,
+                  })}
+                </p>
+              </>
+            )}
           </section>
         )}
 
         {tab === "budget" && (
-          <section className="grid gap-6 lg:grid-cols-[380px_1fr]">
+          <section className="space-y-4">
+            <p className="max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
+              {t.accounting.budgetGuide}
+            </p>
+            <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
             <form onSubmit={saveBudget} className="h-fit space-y-3 border border-[color:var(--line)] bg-white p-5">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">
@@ -901,7 +1044,7 @@ export function AccountingBoard() {
 
               <label className="block space-y-1">
                 <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
-                  Año del presupuesto
+                  {t.accounting.budgetYearLabel}
                 </span>
                 <select
                   value={budgetYear}
@@ -953,19 +1096,15 @@ export function AccountingBoard() {
                 />
               </label>
 
-              <div className="space-y-1 text-sm text-[color:var(--muted)]">
-                <p>
-                  Presupuesto en pesos:{" "}
-                  <span className="font-semibold text-[color:var(--ink)]">
-                    {formatCop(budgetCopPreview)}
-                  </span>
+              <div className="space-y-2 border border-[color:var(--line)] bg-[color:var(--mist)]/50 p-3 text-sm">
+                <p className="text-[color:var(--muted)]">
+                  {t.accounting.previewBudgetCop}
                 </p>
-                <p>
-                  Salarios en pesos:{" "}
-                  <span className="font-semibold text-[color:var(--ink)]">
-                    {formatCop(salariesCopPreview)}
-                  </span>
+                <p className="font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--ink)]">
+                  {formatCop(budgetCopPreview)}
                 </p>
+                <p className="text-[color:var(--muted)]">{t.accounting.previewSalariesCop}</p>
+                <p className="font-semibold text-[color:var(--ink)]">{formatCop(salariesCopPreview)}</p>
               </div>
 
               <label className="block space-y-1">
@@ -989,101 +1128,123 @@ export function AccountingBoard() {
               </button>
             </form>
 
-            <div className="overflow-x-auto border border-[color:var(--line)] bg-white">
-              <div className="border-b border-[color:var(--line)] px-4 py-3">
-                <h3 className="font-[family-name:var(--font-display)] text-lg font-bold">
-                  Presupuestos creados
-                </h3>
-              </div>
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-[color:var(--mist)]/70 text-[10px] font-semibold uppercase text-[color:var(--muted)]">
-                  <tr>
-                    <th className="px-3 py-3">Año</th>
-                    <th className="px-3 py-3">Presupuesto USD</th>
-                    <th className="px-3 py-3">Salarios USD</th>
-                    <th className="px-3 py-3">Presupuesto COP</th>
-                    <th className="px-3 py-3">Salarios COP</th>
-                    <th className="px-3 py-3">Nota</th>
-                    <th className="px-3 py-3">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[color:var(--line)]">
-                  {board.budgets.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-3 py-8 text-center text-[color:var(--muted)]">
-                        Aún no hay presupuestos. Créalos a la izquierda.
-                      </td>
-                    </tr>
-                  ) : (
-                    [...board.budgets]
-                      .sort((a, b) => a.year - b.year)
-                      .map((budget) => (
-                        <tr key={budget.id} className="align-top">
-                          <td className="px-3 py-3 font-semibold">{budget.year}</td>
-                          <td className="px-3 py-3">
+            <div className="space-y-3">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold">
+                {t.accounting.budgetsListTitle}
+              </h3>
+              {board.budgets.length === 0 ? (
+                <p className="border border-[color:var(--line)] bg-white p-6 text-sm text-[color:var(--muted)]">
+                  {t.accounting.budgetsEmpty}
+                </p>
+              ) : (
+                [...board.budgets]
+                  .sort((a, b) => a.year - b.year)
+                  .map((budget) => (
+                    <article key={budget.id} className="border border-[color:var(--line)] bg-white p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                            {t.accounting.viewingYear}
+                          </p>
+                          <p className="font-[family-name:var(--font-display)] text-2xl font-bold">
+                            {budget.year}
+                          </p>
+                        </div>
+                        <div className="flex gap-3">
+                          <button
+                            type="button"
+                            onClick={() => editBudget(budget)}
+                            className="text-xs font-semibold text-[color:var(--accent)]"
+                          >
+                            {t.common.edit}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeBudget(budget.id)}
+                            className="text-xs font-semibold text-[color:var(--muted)]"
+                          >
+                            {t.common.delete}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                            {t.accounting.budget}
+                          </p>
+                          <p className="mt-1 font-bold">
                             {formatUsdFromCop(budget.amountCop, budget.usdRate)}
-                          </td>
-                          <td className="px-3 py-3">
+                          </p>
+                          <p className="text-sm text-[color:var(--muted)]">{formatCop(budget.amountCop)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                            {t.accounting.salaries}
+                          </p>
+                          <p className="mt-1 font-bold">
                             {formatUsdFromCop(budget.salariesCop || 0, budget.usdRate)}
-                          </td>
-                          <td className="px-3 py-3">{formatCop(budget.amountCop)}</td>
-                          <td className="px-3 py-3">{formatCop(budget.salariesCop || 0)}</td>
-                          <td className="px-3 py-3 text-[color:var(--muted)]">
-                            {budget.notes || "—"}
-                          </td>
-                          <td className="px-3 py-3">
-                            <div className="flex gap-3">
-                              <button
-                                type="button"
-                                onClick={() => editBudget(budget)}
-                                className="text-xs font-semibold text-[color:var(--accent)]"
-                              >
-                                {t.common.edit}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => removeBudget(budget.id)}
-                                className="text-xs font-semibold text-[color:var(--muted)]"
-                              >
-                                {t.common.delete}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                  )}
-                </tbody>
-              </table>
+                          </p>
+                          <p className="text-sm text-[color:var(--muted)]">
+                            {formatCop(budget.salariesCop || 0)}
+                          </p>
+                        </div>
+                      </div>
+                      {budget.notes ? (
+                        <p className="mt-3 text-sm text-[color:var(--muted)]">{budget.notes}</p>
+                      ) : null}
+                    </article>
+                  ))
+              )}
+            </div>
             </div>
           </section>
         )}
 
         {tab === "beneficiaries" && (
-          <section className="grid gap-6 lg:grid-cols-[340px_1fr]">
+          <section className="space-y-4">
+            <p className="max-w-2xl text-sm leading-relaxed text-[color:var(--muted)]">
+              {t.accounting.beneficiaryGuide}
+            </p>
+            <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
             <form onSubmit={addBeneficiary} className="h-fit space-y-3 border border-[color:var(--line)] bg-white p-5">
               <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">
                 {t.accounting.newBeneficiary}
               </h2>
-              <input
-                required
-                placeholder={t.accounting.beneficiaryName}
-                value={beneficiaryName}
-                onChange={(e) => setBeneficiaryName(e.target.value)}
-                className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
-              />
-              <input
-                placeholder="Contacto"
-                value={beneficiaryContact}
-                onChange={(e) => setBeneficiaryContact(e.target.value)}
-                className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
-              />
-              <textarea
-                placeholder="Notas"
-                value={beneficiaryNotes}
-                onChange={(e) => setBeneficiaryNotes(e.target.value)}
-                rows={3}
-                className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
-              />
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
+                  {t.common.title}
+                </span>
+                <input
+                  required
+                  placeholder={t.accounting.beneficiaryName}
+                  value={beneficiaryName}
+                  onChange={(e) => setBeneficiaryName(e.target.value)}
+                  className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
+                  {t.accounting.contactLabel}
+                </span>
+                <input
+                  placeholder={t.accounting.contactLabel}
+                  value={beneficiaryContact}
+                  onChange={(e) => setBeneficiaryContact(e.target.value)}
+                  className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
+                  {t.common.notes}
+                </span>
+                <textarea
+                  placeholder={t.common.notes}
+                  value={beneficiaryNotes}
+                  onChange={(e) => setBeneficiaryNotes(e.target.value)}
+                  rows={3}
+                  className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
+                />
+              </label>
               <button
                 type="submit"
                 className="w-full bg-[color:var(--accent)] py-2.5 text-sm font-semibold text-white"
@@ -1092,36 +1253,42 @@ export function AccountingBoard() {
               </button>
             </form>
 
-            <div className="border border-[color:var(--line)] bg-white">
+            <div className="space-y-3">
               {board.beneficiaries.length === 0 ? (
-                <p className="p-6 text-sm text-[color:var(--muted)]">Aún no hay beneficiarios.</p>
+                <p className="border border-[color:var(--line)] bg-white p-6 text-sm text-[color:var(--muted)]">
+                  {t.accounting.beneficiariesEmpty}
+                </p>
               ) : (
-                <ul className="divide-y divide-[color:var(--line)]">
-                  {board.beneficiaries.map((item) => {
-                    const count = board.activities.filter((a) => a.beneficiaryId === item.id).length;
-                    return (
-                      <li key={item.id} className="flex items-start justify-between gap-4 p-4">
-                        <div>
-                          <p className="font-semibold">{item.name}</p>
-                          <p className="text-sm text-[color:var(--muted)]">
-                            {item.contact || "Sin contacto"} · {count} actividades
-                          </p>
-                          {item.notes ? (
-                            <p className="mt-1 text-xs text-[color:var(--muted)]">{item.notes}</p>
-                          ) : null}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeBeneficiary(item.id)}
-                          className="text-xs font-semibold text-[color:var(--accent)]"
-                        >
-                          {t.common.delete}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                board.beneficiaries.map((item) => {
+                  const count = board.activities.filter((a) => a.beneficiaryId === item.id).length;
+                  return (
+                    <article
+                      key={item.id}
+                      className="flex items-start justify-between gap-4 border border-[color:var(--line)] bg-white p-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold">{item.name}</p>
+                        <p className="mt-1 text-sm text-[color:var(--muted)]">
+                          {item.contact || t.accounting.noContact}
+                          {" · "}
+                          {formatAdmin(t.accounting.beneficiaryWorkshops, { count })}
+                        </p>
+                        {item.notes ? (
+                          <p className="mt-2 text-sm leading-relaxed text-[color:var(--muted)]">{item.notes}</p>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeBeneficiary(item.id)}
+                        className="shrink-0 text-xs font-semibold text-[color:var(--accent)]"
+                      >
+                        {t.common.delete}
+                      </button>
+                    </article>
+                  );
+                })
               )}
+            </div>
             </div>
           </section>
         )}
@@ -1144,19 +1311,25 @@ export function AccountingBoard() {
                 ) : null}
               </div>
 
+              <p className="text-sm leading-relaxed text-[color:var(--muted)]">
+                {t.accounting.activityGuide}
+              </p>
+
               {board.beneficiaries.length === 0 ? (
-                <p className="text-sm text-[color:var(--muted)]">
-                  Primero crea beneficiarios.{" "}
+                <p className="border border-[color:var(--line)] bg-[color:var(--mist)]/40 p-4 text-sm text-[color:var(--muted)]">
+                  {t.accounting.needBeneficiary}{" "}
                   <button
                     type="button"
                     onClick={() => setTab("beneficiaries")}
                     className="font-semibold text-[color:var(--accent)]"
                   >
-                    Ir a Beneficiarios
+                    {t.accounting.goBeneficiaries}
                   </button>
                 </p>
               ) : (
                 <>
+                  <div className="space-y-3 border border-[color:var(--line)] p-4">
+                    <h3 className="text-sm font-bold">{t.accounting.activityStepData}</h3>
                   <div className="grid gap-3 md:grid-cols-2">
                     <label className="block space-y-1">
                       <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
@@ -1189,19 +1362,19 @@ export function AccountingBoard() {
                     </label>
                     <label className="block space-y-1">
                       <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
-                        Fecha del taller
+                        {t.accounting.activityDateLabel}
                       </span>
                       <input
                         type="date"
                         required
                         value={activityDate}
                         onChange={(e) => setActivityDate(e.target.value)}
-                        className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
+                        className="w-full min-w-0 max-w-full border border-[color:var(--line)] px-3 py-2 text-sm"
                       />
                     </label>
                     <label className="block space-y-1">
                       <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
-                        Tipo de cambio
+                        {t.accounting.rateLabel}
                       </span>
                       <input
                         value={activityRate}
@@ -1211,29 +1384,48 @@ export function AccountingBoard() {
                     </label>
                     <label className="block space-y-1 md:col-span-2">
                       <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
+                        {t.common.notes}
+                      </span>
+                      <textarea
+                        placeholder={t.accounting.notesWorkshop}
+                        value={activityNotes}
+                        onChange={(e) => setActivityNotes(e.target.value)}
+                        rows={2}
+                        className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
+                      />
+                    </label>
+                  </div>
+                  </div>
+
+                  <div className="space-y-3 border border-[color:var(--line)] p-4">
+                    <h3 className="text-sm font-bold">{t.accounting.activityStepMoney}</h3>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
                         {t.accounting.activityFunds}
                       </span>
                       <input
                         required
                         value={activityReceived}
                         onChange={(e) => setActivityReceived(e.target.value)}
-                        placeholder="Ej: 2000000 — sale del presupuesto anual"
+                        placeholder="2000000"
                         className="w-full border border-[color:var(--line)] px-3 py-2 text-sm outline-none focus:border-[color:var(--accent)]"
                       />
                       <span className="block text-xs text-[color:var(--muted)]">
-                        Equivale a{" "}
-                        {formatUsdFromCop(
-                          numInput(activityReceived),
-                          numInput(activityRate) || 4000,
-                        )}
-                        . Sobre este monto se ajustan los gastos del taller.
+                        {formatAdmin(t.accounting.equalsLabel, {
+                          amount: formatUsdFromCop(
+                            numInput(activityReceived),
+                            numInput(activityRate) || 4000,
+                          ),
+                        })}
+                        . {t.accounting.workshopFundsHint}
                       </span>
                     </label>
                   </div>
 
-                  <p className="text-sm text-[color:var(--muted)]">
-                    En cada rubro puedes adjuntar facturas o soportes (PDF o imagen).
-                  </p>
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-bold">{t.accounting.activityStepCosts}</h3>
+                    <p className="text-sm text-[color:var(--muted)]">{t.accounting.costsHint}</p>
+                  </div>
 
                   <div className="grid gap-3 md:grid-cols-2">
                     {COST_CATEGORIES.map((cat) => (
@@ -1264,12 +1456,12 @@ export function AccountingBoard() {
 
                         <div className="space-y-2 border border-dashed border-[color:var(--line)] bg-[color:var(--mist)]/40 p-2">
                           <p className="text-[10px] font-semibold uppercase text-[color:var(--muted)]">
-                            Facturas / soportes
+                            {t.accounting.supportsLabel}
                           </p>
                           <label className="flex cursor-pointer items-center justify-center border border-[color:var(--line)] bg-white px-3 py-2 text-xs font-semibold text-[color:var(--accent)]">
                             {uploadingCost === cat.value
-                              ? "Subiendo..."
-                              : "+ Adjuntar factura"}
+                              ? t.accounting.uploading
+                              : t.accounting.attachInvoice}
                             <input
                               type="file"
                               accept="image/*,application/pdf"
@@ -1284,7 +1476,7 @@ export function AccountingBoard() {
                           </label>
                           {activityCosts[cat.value].files.length === 0 ? (
                             <p className="text-[11px] text-[color:var(--muted)]">
-                              Sin archivos aún
+                              {t.accounting.noFilesYet}
                             </p>
                           ) : (
                             <ul className="space-y-1">
@@ -1306,7 +1498,7 @@ export function AccountingBoard() {
                                     onClick={() => removeCostFile(cat.value, file.id)}
                                     className="shrink-0 text-[color:var(--muted)]"
                                   >
-                                    Quitar
+                                    {t.common.remove}
                                   </button>
                                 </li>
                               ))}
@@ -1317,7 +1509,9 @@ export function AccountingBoard() {
                     ))}
                   </div>
 
-                  <div className="grid gap-3 border border-[color:var(--line)] bg-[color:var(--mist)]/50 p-4 sm:grid-cols-3">
+                  <div className="space-y-3 border border-[color:var(--line)] bg-[color:var(--mist)]/50 p-4">
+                    <h3 className="text-sm font-bold">{t.accounting.activityStepCross}</h3>
+                  <div className="grid gap-3 sm:grid-cols-3">
                     <div>
                       <p className="text-xs font-semibold uppercase text-[color:var(--muted)]">
                         {t.accounting.received}
@@ -1345,7 +1539,9 @@ export function AccountingBoard() {
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase text-[color:var(--muted)]">
-                        Cruce {activityDraftBalance >= 0 ? "(sobra)" : "(falta)"}
+                        {activityDraftBalance >= 0
+                          ? t.accounting.surplus
+                          : t.accounting.shortfall}
                       </p>
                       <p
                         className={`font-[family-name:var(--font-display)] text-base font-bold ${
@@ -1364,6 +1560,7 @@ export function AccountingBoard() {
                       </p>
                     </div>
                   </div>
+                  </div>
 
                   <div className="flex flex-wrap items-center justify-end gap-3">
                     <button
@@ -1373,120 +1570,110 @@ export function AccountingBoard() {
                       {editingActivityId ? t.common.saveChanges : t.common.save}
                     </button>
                   </div>
-
-                  <textarea
-                    placeholder="Notas del taller"
-                    value={activityNotes}
-                    onChange={(e) => setActivityNotes(e.target.value)}
-                    rows={2}
-                    className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
-                  />
                 </>
               )}
             </form>
 
-            <div className="overflow-x-auto border border-[color:var(--line)] bg-white">
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-[color:var(--mist)]/70 text-[10px] font-semibold uppercase text-[color:var(--muted)]">
-                  <tr>
-                    <th className="px-3 py-3">{t.accounting.colWorkshop}</th>
-                    <th className="px-3 py-3">{t.accounting.colBeneficiary}</th>
-                    <th className="px-3 py-3">{t.schedule.date}</th>
-                    <th className="px-3 py-3">{t.accounting.colReceived}</th>
-                    <th className="px-3 py-3">{t.accounting.colSpent}</th>
-                    <th className="px-3 py-3">{t.accounting.colCross}</th>
-                    <th className="px-3 py-3">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[color:var(--line)]">
-                  {yearActivities.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-3 py-8 text-center text-[color:var(--muted)]">
-                        No hay actividades en {year}.
-                      </td>
-                    </tr>
-                  ) : (
-                    yearActivities.map((activity) => {
-                      const beneficiary = board.beneficiaries.find(
-                        (item) => item.id === activity.beneficiaryId,
-                      );
-                      const spent = activityTotalCop(activity);
-                      const received = activity.receivedCop || 0;
-                      const balance = activityBalanceCop(activity);
-                      return (
-                        <tr key={activity.id}>
-                          <td className="px-3 py-3 font-semibold">
-                            <div>{activity.title}</div>
-                            {activity.scheduleSessionId ? (
-                              <span className="mt-1 inline-block bg-[color:var(--mist)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
-                                {t.accounting.fromSchedule}
-                              </span>
-                            ) : null}
-                          </td>
-                          <td className="px-3 py-3">{beneficiary?.name || "—"}</td>
-                          <td className="whitespace-nowrap px-3 py-3">{activity.date}</td>
-                          <td className="px-3 py-3">
-                            <div>{formatCop(received)}</div>
-                            <div className="text-xs text-[color:var(--muted)]">
-                              {formatUsdFromCop(received, activity.usdRate)}
-                            </div>
-                          </td>
-                          <td className="px-3 py-3">
-                            <div>{formatCop(spent)}</div>
-                            <div className="text-xs text-[color:var(--muted)]">
-                              {formatUsdFromCop(spent, activity.usdRate)}
-                            </div>
-                          </td>
-                          <td className="px-3 py-3">
-                            <div
-                              className={`font-semibold ${
-                                balance >= 0
-                                  ? "text-[#177245]"
-                                  : "text-[color:var(--accent)]"
-                              }`}
-                            >
-                              {balance >= 0 ? `${t.accounting.surplusLabel} ` : `${t.accounting.shortfallLabel} `}
-                              {formatCop(Math.abs(balance))}
-                            </div>
-                          </td>
-                          <td className="px-3 py-3">
-                            <div className="flex flex-wrap gap-x-3 gap-y-1">
-                              <button
-                                type="button"
-                                onClick={() => setInvoicesActivityId(activity.id)}
-                                className="text-xs font-semibold text-[color:var(--accent)]"
-                              >
-                                {t.accounting.invoices}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => printActivityReport(activity)}
-                                className="text-xs font-semibold text-[color:var(--accent)]"
-                              >
-                                {t.common.view}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => editActivity(activity)}
-                                className="text-xs font-semibold text-[color:var(--accent)]"
-                              >
-                                {t.common.edit}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => removeActivity(activity.id)}
-                                className="text-xs font-semibold text-[color:var(--muted)]"
-                              >
-                                {t.common.delete}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+            <div className="space-y-3">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold">
+                {formatAdmin(t.accounting.activitiesOfYear, { year })}
+              </h3>
+              {yearActivities.length === 0 ? (
+                <p className="border border-[color:var(--line)] bg-white p-6 text-sm text-[color:var(--muted)]">
+                  {formatAdmin(t.accounting.activitiesEmpty, { year })}
+                </p>
+              ) : (
+                yearActivities.map((activity) => {
+                  const beneficiary = board.beneficiaries.find(
+                    (item) => item.id === activity.beneficiaryId,
+                  );
+                  const spent = activityTotalCop(activity);
+                  const received = activity.receivedCop || 0;
+                  const balance = activityBalanceCop(activity);
+                  return (
+                    <article key={activity.id} className="border border-[color:var(--line)] bg-white p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h4 className="break-words font-semibold [overflow-wrap:anywhere]">
+                            {activity.title}
+                          </h4>
+                          <p className="mt-1 text-sm text-[color:var(--muted)]">
+                            {beneficiary?.name || "—"} · {activity.date}
+                          </p>
+                          {activity.scheduleSessionId ? (
+                            <span className="mt-2 inline-block bg-[color:var(--mist)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                              {t.accounting.fromSchedule}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-wrap gap-x-3 gap-y-1">
+                          <button
+                            type="button"
+                            onClick={() => setInvoicesActivityId(activity.id)}
+                            className="text-xs font-semibold text-[color:var(--accent)]"
+                          >
+                            {t.accounting.invoices}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => printActivityReport(activity)}
+                            className="text-xs font-semibold text-[color:var(--accent)]"
+                          >
+                            {t.common.view}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => editActivity(activity)}
+                            className="text-xs font-semibold text-[color:var(--accent)]"
+                          >
+                            {t.common.edit}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeActivity(activity.id)}
+                            className="text-xs font-semibold text-[color:var(--muted)]"
+                          >
+                            {t.common.delete}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                            {t.accounting.colReceived}
+                          </p>
+                          <p className="mt-1 font-semibold">{formatCop(received)}</p>
+                          <p className="text-xs text-[color:var(--muted)]">
+                            {formatUsdFromCop(received, activity.usdRate)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                            {t.accounting.colSpent}
+                          </p>
+                          <p className="mt-1 font-semibold">{formatCop(spent)}</p>
+                          <p className="text-xs text-[color:var(--muted)]">
+                            {formatUsdFromCop(spent, activity.usdRate)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                            {t.accounting.colCross}
+                          </p>
+                          <p
+                            className={`mt-1 font-semibold ${
+                              balance >= 0 ? "text-[#177245]" : "text-[color:var(--accent)]"
+                            }`}
+                          >
+                            {balance >= 0 ? t.accounting.surplusLabel : t.accounting.shortfallLabel}{" "}
+                            {formatCop(Math.abs(balance))}
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
             </div>
           </section>
         )}
@@ -1508,6 +1695,9 @@ export function AccountingBoard() {
                   </button>
                 ) : null}
               </div>
+              <p className="text-sm leading-relaxed text-[color:var(--muted)]">
+                {t.accounting.expenseGuide}
+              </p>
 
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="block space-y-1">
@@ -1547,12 +1737,12 @@ export function AccountingBoard() {
                     required
                     value={expenseDate}
                     onChange={(e) => setExpenseDate(e.target.value)}
-                    className="w-full border border-[color:var(--line)] px-3 py-2 text-sm"
+                    className="w-full min-w-0 max-w-full border border-[color:var(--line)] px-3 py-2 text-sm"
                   />
                 </label>
                 <label className="block space-y-1">
                   <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
-                    Monto COP
+                    {t.accounting.amountCopLabel}
                   </span>
                   <input
                     required
@@ -1573,7 +1763,7 @@ export function AccountingBoard() {
                 </label>
                 <div className="space-y-1">
                   <span className="text-xs font-semibold uppercase text-[color:var(--muted)]">
-                    Soportes
+                    {t.accounting.supportsLabel}
                   </span>
                   <input
                     type="file"
@@ -1613,12 +1803,16 @@ export function AccountingBoard() {
               </div>
 
               <p className="text-sm text-[color:var(--muted)]">
-                Equivale a{" "}
-                {formatUsdFromCop(numInput(expenseAmount), numInput(expenseRate) || 4000)}
+                {formatAdmin(t.accounting.equalsLabel, {
+                  amount: formatUsdFromCop(
+                    numInput(expenseAmount),
+                    numInput(expenseRate) || 4000,
+                  ),
+                })}
               </p>
 
               <textarea
-                placeholder="Notas"
+                placeholder={t.common.notes}
                 value={expenseNotes}
                 onChange={(e) => setExpenseNotes(e.target.value)}
                 rows={2}
@@ -1633,61 +1827,52 @@ export function AccountingBoard() {
               </button>
             </form>
 
-            <div className="overflow-x-auto border border-[color:var(--line)] bg-white">
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-[color:var(--mist)]/70 text-[10px] font-semibold uppercase text-[color:var(--muted)]">
-                  <tr>
-                    <th className="px-3 py-3">{t.accounting.concept}</th>
-                    <th className="px-3 py-3">{t.accounting.category}</th>
-                    <th className="px-3 py-3">{t.schedule.date}</th>
-                    <th className="px-3 py-3">COP</th>
-                    <th className="px-3 py-3">USD</th>
-                    <th className="px-3 py-3">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[color:var(--line)]">
-                  {yearExpenses.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-3 py-8 text-center text-[color:var(--muted)]">
-                        No hay gastos operativos en {year}.
-                      </td>
-                    </tr>
-                  ) : (
-                    yearExpenses.map((expense) => (
-                      <tr key={expense.id}>
-                        <td className="px-3 py-3 font-semibold">{expense.title}</td>
-                        <td className="px-3 py-3">
+            <div className="space-y-3">
+              <h3 className="font-[family-name:var(--font-display)] text-lg font-bold">
+                {formatAdmin(t.accounting.expensesOfYear, { year })}
+              </h3>
+              {yearExpenses.length === 0 ? (
+                <p className="border border-[color:var(--line)] bg-white p-6 text-sm text-[color:var(--muted)]">
+                  {formatAdmin(t.accounting.expensesEmpty, { year })}
+                </p>
+              ) : (
+                yearExpenses.map((expense) => (
+                  <article key={expense.id} className="border border-[color:var(--line)] bg-white p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h4 className="break-words font-semibold [overflow-wrap:anywhere]">
+                          {expense.title}
+                        </h4>
+                        <p className="mt-1 text-sm text-[color:var(--muted)]">
                           {EXPENSE_CATEGORIES.find((item) => item.value === expense.category)
-                            ?.label || expense.category}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-3">{expense.date}</td>
-                        <td className="px-3 py-3">{formatCop(expense.amountCop)}</td>
-                        <td className="px-3 py-3">
-                          {formatUsdFromCop(expense.amountCop, expense.usdRate)}
-                        </td>
-                        <td className="px-3 py-3">
-                          <div className="flex gap-3">
-                            <button
-                              type="button"
-                              onClick={() => editExpense(expense)}
-                              className="text-xs font-semibold text-[color:var(--accent)]"
-                            >
-                              {t.common.edit}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => removeExpense(expense.id)}
-                              className="text-xs font-semibold text-[color:var(--muted)]"
-                            >
-                              {t.common.delete}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                            ?.label || expense.category}{" "}
+                          · {expense.date}
+                        </p>
+                      </div>
+                      <div className="flex gap-3">
+                        <button
+                          type="button"
+                          onClick={() => editExpense(expense)}
+                          className="text-xs font-semibold text-[color:var(--accent)]"
+                        >
+                          {t.common.edit}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeExpense(expense.id)}
+                          className="text-xs font-semibold text-[color:var(--muted)]"
+                        >
+                          {t.common.delete}
+                        </button>
+                      </div>
+                    </div>
+                    <p className="mt-3 font-semibold">{formatCop(expense.amountCop)}</p>
+                    <p className="text-sm text-[color:var(--muted)]">
+                      {formatUsdFromCop(expense.amountCop, expense.usdRate)}
+                    </p>
+                  </article>
+                ))
+              )}
             </div>
           </section>
         )}
