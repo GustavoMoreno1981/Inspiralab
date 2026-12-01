@@ -2632,7 +2632,7 @@ export function TasksBoard() {
                                         >
                                           {editingAssigneesActivityId === activity.id
                                             ? t.common.confirm
-                                            : t.common.add}
+                                            : t.tasks.addParticipants}
                                         </button>
                                       </div>
                                       {assignees.length === 0 ? (

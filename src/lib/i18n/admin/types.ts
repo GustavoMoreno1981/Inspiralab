@@ -165,6 +165,7 @@ export type AdminDictionary = {
     shareWhatsapp: string;
     whoDoesIt: string;
     whoDoesItHint: string;
+    addParticipants: string;
     selectedCount: string;
     activityStart: string;
     activityEnd: string;

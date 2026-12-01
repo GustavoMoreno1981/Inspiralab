@@ -165,6 +165,7 @@ export const adminEn: AdminDictionary = {
     shareWhatsapp: "Share via WhatsApp",
     whoDoesIt: "Who does it?",
     whoDoesItHint: "Choose one or more people to form a group.",
+    addParticipants: "Add more participants to the task",
     selectedCount: "selected",
     activityStart: "Start date",
     activityEnd: "End date",
