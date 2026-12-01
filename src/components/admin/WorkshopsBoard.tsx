@@ -293,6 +293,7 @@ export function WorkshopsBoard() {
   const [surveys, setSurveys] = useState<Record<string, WorkshopSurvey>>({});
   const [editingSurveyId, setEditingSurveyId] = useState<string | null>(null);
   const [surveyBusyId, setSurveyBusyId] = useState<string | null>(null);
+  const [highlightWorkshopId, setHighlightWorkshopId] = useState<string | null>(null);
   const { isDirty, markSaved } = useUnsavedChanges(content);
   const leaveDialogOpen = leaveTarget !== null || leaveLogout;
 
@@ -388,6 +389,17 @@ export function WorkshopsBoard() {
     }
     if (href) router.push(href);
   }
+
+  useEffect(() => {
+    if (!highlightWorkshopId) return;
+    const timer = window.setTimeout(() => {
+      const node = document.getElementById(`workshop-${highlightWorkshopId}`);
+      node?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const field = node?.querySelector("textarea");
+      if (field instanceof HTMLTextAreaElement) field.focus();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [highlightWorkshopId]);
 
   function toggleExpanded(id: string) {
     setExpandedIds((prev) => {
@@ -501,7 +513,7 @@ export function WorkshopsBoard() {
     setContent((prev) =>
       prev
         ? updateBothLocales(prev, (dict, lang) => {
-            dict.workshops.categories[catIndex]?.workshops.push({
+            dict.workshops.categories[catIndex]?.workshops.unshift({
               id,
               title: lang === "es" ? "Nuevo taller" : "New workshop",
               text: "",
@@ -517,7 +529,8 @@ export function WorkshopsBoard() {
           })
         : prev,
     );
-    setExpandedIds((prev) => new Set(prev).add(id));
+    setExpandedIds(new Set([id]));
+    setHighlightWorkshopId(id);
     void ensureSurvey(id, title).then((survey) => {
       if (survey) toast.success(t.workshops.surveyCreated);
     });
@@ -534,7 +547,7 @@ export function WorkshopsBoard() {
       return updateBothLocales(prev, (dict, lang) => {
         const category = dict.workshops.categories[flowerIndex];
         if (!category) return;
-        category.workshops.push({
+        category.workshops.unshift({
           id,
           title: lang === "es" ? draft.titleEs : draft.titleEn,
           text: lang === "es" ? draft.textEs : draft.textEn,
@@ -562,7 +575,8 @@ export function WorkshopsBoard() {
       });
     });
     setActiveFlower(flowerIndex);
-    setExpandedIds((prev) => new Set(prev).add(id));
+    setExpandedIds(new Set([id]));
+    setHighlightWorkshopId(id);
     closeAssistant();
     toast.success(t.workshops.created);
     const questions = draft.surveyQuestions
@@ -1068,10 +1082,10 @@ export function WorkshopsBoard() {
       />
 
       <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 space-y-6 overflow-x-hidden px-4 py-6 pb-16 md:px-8 md:py-8">
-        <section className="min-w-0 border border-[color:var(--line)] bg-white p-4 md:p-6">
-          <h1 className="break-words font-[family-name:var(--font-display)] text-2xl font-bold text-[color:var(--ink)]">
+        <details className="min-w-0 border border-[color:var(--line)] bg-white p-4 md:p-6">
+          <summary className="cursor-pointer break-words font-[family-name:var(--font-display)] text-lg font-bold text-[color:var(--ink)]">
             {t.workshops.publicSection}
-          </h1>
+          </summary>
           <p className="mt-1 text-sm text-[color:var(--muted)]">
             Textos del encabezado de la sección Talleres en la home.
           </p>
@@ -1118,7 +1132,7 @@ export function WorkshopsBoard() {
               }
             />
           </div>
-        </section>
+        </details>
 
         <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
           {FLOWER_LABELS[locale].map((label, index) => {
@@ -1175,7 +1189,15 @@ export function WorkshopsBoard() {
               </div>
             </div>
 
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <p className="mt-4 border border-[color:var(--line)] bg-[color:var(--mist)] px-3 py-2 text-sm text-[color:var(--ink)]">
+              {t.workshops.createSteps}
+            </p>
+
+            <details className="mt-4 border border-[color:var(--line)] p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-[color:var(--ink)]">
+                {t.workshops.flowerTexts}
+              </summary>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
               <Field
                 label={t.workshops.flowerTitle}
                 value={category.title}
@@ -1203,6 +1225,7 @@ export function WorkshopsBoard() {
                 }
               />
             </div>
+            </details>
 
             <p className="mt-4 text-xs text-[color:var(--muted)]">{t.workshops.expandToEdit}</p>
 
@@ -1223,8 +1246,13 @@ export function WorkshopsBoard() {
 
                   return (
                     <article
+                      id={`workshop-${workshop.id}`}
                       key={workshop.id || wIndex}
-                      className="min-w-0 max-w-full overflow-hidden border border-[color:var(--line)] bg-[color:var(--mist)]"
+                      className={`min-w-0 max-w-full scroll-mt-28 overflow-hidden border bg-[color:var(--mist)] ${
+                        highlightWorkshopId === workshop.id
+                          ? "border-[color:var(--accent)] ring-2 ring-[color:var(--accent)]"
+                          : "border-[color:var(--line)]"
+                      }`}
                     >
                       <div className="flex min-w-0 flex-col gap-3 px-3 py-3 sm:px-4 md:px-5">
                         <button
@@ -1310,6 +1338,14 @@ export function WorkshopsBoard() {
 
                       {expanded ? (
                         <div className="min-w-0 space-y-5 border-t border-[color:var(--line)] bg-white px-3 py-5 sm:px-4 md:px-5">
+                          {highlightWorkshopId === workshop.id ? (
+                            <p className="border border-[color:var(--accent)] bg-[#fff1f4] px-3 py-2 text-sm text-[color:var(--ink)]">
+                              {t.workshops.newWorkshopBanner}
+                            </p>
+                          ) : null}
+                          <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+                            {t.workshops.workshopData}
+                          </h3>
                           <div className="grid gap-4">
                             <label className="block space-y-1.5">
                               <span className="text-xs font-semibold tracking-wide text-[color:var(--muted)] uppercase">
@@ -1356,41 +1392,6 @@ export function WorkshopsBoard() {
                             />
                           </div>
 
-                          {surveys[workshop.id] ? (
-                            <WorkshopSurveyEditor
-                              survey={surveys[workshop.id]}
-                              workshopTitle={workshop.title}
-                              editing={editingSurveyId === workshop.id}
-                              onClose={() => setEditingSurveyId(null)}
-                              onSaved={(survey) => {
-                                setSurveys((prev) => ({ ...prev, [workshop.id]: survey }));
-                                setEditingSurveyId(null);
-                                toast.success(t.workshops.surveySaved);
-                              }}
-                            />
-                          ) : (
-                            <section className="border border-[color:var(--accent)] bg-[#fff1f4] p-4">
-                              <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-                                {t.workshops.surveyTitle}
-                              </h3>
-                              <p className="mt-1 text-sm text-[color:var(--muted)]">
-                                {t.workshops.surveyHint}
-                              </p>
-                              <button
-                                type="button"
-                                disabled={surveyBusyId === workshop.id}
-                                onClick={() => {
-                                  void ensureSurvey(workshop.id, workshop.title).then((survey) => {
-                                    if (survey) toast.success(t.workshops.surveyCreated);
-                                  });
-                                }}
-                                className="mt-3 bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                              >
-                                {t.workshops.surveyCreate}
-                              </button>
-                            </section>
-                          )}
-
                           <div className="grid gap-4 md:grid-cols-3">
                             <Field
                               label={t.workshops.duration}
@@ -1422,6 +1423,42 @@ export function WorkshopsBoard() {
                             </label>
                           </div>
 
+                          <section className="space-y-3 border border-[color:var(--line)] bg-[color:var(--mist)]/50 p-4">
+                            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+                              {t.workshops.surveyStep}
+                            </h3>
+                            <p className="text-sm text-[color:var(--muted)]">{t.workshops.surveyHint}</p>
+                            {surveys[workshop.id] ? (
+                              <WorkshopSurveyEditor
+                                survey={surveys[workshop.id]}
+                                workshopTitle={workshop.title}
+                                editing={editingSurveyId === workshop.id}
+                                onClose={() => setEditingSurveyId(null)}
+                                onSaved={(survey) => {
+                                  setSurveys((prev) => ({ ...prev, [workshop.id]: survey }));
+                                  setEditingSurveyId(null);
+                                  toast.success(t.workshops.surveySaved);
+                                }}
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={surveyBusyId === workshop.id}
+                                onClick={() => {
+                                  void ensureSurvey(workshop.id, workshop.title).then((survey) => {
+                                    if (survey) toast.success(t.workshops.surveyCreated);
+                                  });
+                                }}
+                                className="bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                              >
+                                {t.workshops.surveyCreate}
+                              </button>
+                            )}
+                          </section>
+
+                          <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+                            {t.workshops.moreDetails}
+                          </h3>
                           <div className="border border-[color:var(--line)] p-4">
                             <h3 className="text-sm font-bold text-[color:var(--ink)]">
                               {t.workshops.coaches}

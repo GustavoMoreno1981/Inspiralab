@@ -449,9 +449,17 @@ export const adminEn: AdminDictionary = {
     faith: "Flower of Faith",
     hope: "Flower of Hope",
     addWorkshop: "+ Add workshop",
+    createSteps:
+      "1. Pick a flower. 2. Create the workshop. 3. Fill in the details and the survey that open here. 4. Press Save.",
+    newWorkshopBanner:
+      "This is the new workshop. Write the title and description. This workshop's survey is in step 2.",
+    workshopData: "1. Workshop details",
+    surveyStep: "2. Survey for this workshop",
+    moreDetails: "3. Coaches, materials, and steps",
+    flowerTexts: "Texts for this flower",
     editWorkshop: "Edit workshop",
     editWithAssistant: "Edit with assistant",
-    expandToEdit: "Click a workshop or Edit to change title, materials, study content, and steps.",
+    expandToEdit: "Open a workshop to fill in its details and its survey.",
     workshopTitle: "Title (public)",
     workshopDesc: "Description (public)",
     duration: "Duration",

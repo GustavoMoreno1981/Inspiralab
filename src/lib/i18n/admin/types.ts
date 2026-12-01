@@ -442,6 +442,12 @@ export type AdminDictionary = {
     faith: string;
     hope: string;
     addWorkshop: string;
+    createSteps: string;
+    newWorkshopBanner: string;
+    workshopData: string;
+    surveyStep: string;
+    moreDetails: string;
+    flowerTexts: string;
     editWorkshop: string;
     editWithAssistant: string;
     expandToEdit: string;

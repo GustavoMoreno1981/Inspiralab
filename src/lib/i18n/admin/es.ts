@@ -450,9 +450,17 @@ export const adminEs: AdminDictionary = {
     faith: "Flor de la Fe",
     hope: "Flor de la Esperanza",
     addWorkshop: "+ Agregar taller",
+    createSteps:
+      "1. Elige la flor. 2. Crea el taller. 3. Llena los datos y la encuesta que se abren aquí. 4. Pulsa Guardar.",
+    newWorkshopBanner:
+      "Este es el taller nuevo. Escribe el título y la descripción. La encuesta de este taller está en el paso 2.",
+    workshopData: "1. Datos del taller",
+    surveyStep: "2. Encuesta de este taller",
+    moreDetails: "3. Coaches, materiales y pasos",
+    flowerTexts: "Textos de esta flor",
     editWorkshop: "Editar taller",
     editWithAssistant: "Editar con asistente",
-    expandToEdit: "Haz clic en un taller o en Editar para modificar título, materiales, contenido de estudio y pasos.",
+    expandToEdit: "Abre un taller para llenar sus datos y su encuesta.",
     workshopTitle: "Título (público)",
     workshopDesc: "Descripción (pública)",
     duration: "Duración",
