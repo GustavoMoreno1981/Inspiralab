@@ -2377,9 +2377,9 @@ export function TasksBoard() {
                                     className="min-w-0 flex-1 border border-transparent bg-transparent px-1 font-[family-name:var(--font-display)] text-lg font-bold outline-none hover:border-[color:var(--line)] focus:border-[color:var(--accent)]"
                                   />
                                 </div>
-                                <div className="flex w-full min-w-0 flex-wrap items-center gap-2 [&>button]:w-full [&>button]:max-w-full [&>button]:basis-full [&>button]:whitespace-normal [&>button]:text-left sm:[&>button]:w-auto sm:[&>button]:basis-auto">
+                                <div className="flex flex-wrap items-center gap-2">
                                   <span
-                                    className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                                    className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide"
                                     style={{
                                       backgroundColor: statusColor.bg,
                                       color: statusColor.text,
@@ -2387,38 +2387,35 @@ export function TasksBoard() {
                                   >
                                     {statusColor.label}
                                   </span>
-                                  <span
-                                    className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${bankPriorityClass(normalizeBankPriority(activity.priority), true)}`}
-                                  >
-                                    {bankPriorityLabel(normalizeBankPriority(activity.priority))}
-                                  </span>
+                                  <div className="flex flex-wrap gap-1">
+                                    {(
+                                      [
+                                        ["urgent", t.tasks.bankPriorityUrgent],
+                                        ["medium", t.tasks.bankPriorityMedium],
+                                        ["low", t.tasks.bankPriorityLow],
+                                      ] as const
+                                    ).map(([value, label]) => (
+                                      <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => {
+                                          if (normalizeBankPriority(activity.priority) === value) return;
+                                          updateActivity(
+                                            activity.id,
+                                            { priority: value },
+                                            t.common.saved,
+                                          );
+                                        }}
+                                        className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${bankPriorityClass(value, normalizeBankPriority(activity.priority) === value)}`}
+                                      >
+                                        {label}
+                                      </button>
+                                    ))}
+                                  </div>
                                   {activity.visibility === "private" ? (
-                                    <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-[#1e293b] text-white">
+                                    <span className="bg-[#1e293b] px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
                                       {t.common.private}
                                     </span>
-                                  ) : null}
-                                  {assignees.length > 0 ? (
-                                    <div
-                                      className="flex items-center gap-2"
-                                      title={assignees.map((m) => m.name).join(", ")}
-                                    >
-                                      {assignees.slice(0, 4).map((member) => (
-                                        <RemovableAssigneeAvatar
-                                          key={member.id}
-                                          member={member}
-                                          canRemove={assignees.length > 1}
-                                          removeTitle={`${t.common.remove} ${member.name}`}
-                                          onRemove={() =>
-                                            toggleActivityAssignee(activity.id, member.id)
-                                          }
-                                        />
-                                      ))}
-                                      {assignees.length > 4 ? (
-                                        <span className="text-[10px] font-semibold text-[color:var(--muted)]">
-                                          +{assignees.length - 4}
-                                        </span>
-                                      ) : null}
-                                    </div>
                                   ) : null}
                                   {activity.visibility === "private" &&
                                   isPrivateContentVisible(
@@ -2432,6 +2429,8 @@ export function TasksBoard() {
                                       label={t.private.lockAgain}
                                     />
                                   ) : null}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 border-y border-[color:var(--line)] py-3">
                                   <button
                                     type="button"
                                     disabled={!canComplete}
@@ -2502,38 +2501,16 @@ export function TasksBoard() {
                                   <button
                                     type="button"
                                     onClick={() => removeActivity(activity.id)}
-                                    className="text-xs font-semibold text-[color:var(--accent)]"
+                                    className="px-3 py-1.5 text-xs font-semibold text-[color:var(--accent)] sm:ml-auto"
                                   >
                                     {t.common.delete}
                                   </button>
                                 </div>
-                                <div className="space-y-3">
-                                  <div className="flex flex-wrap gap-2">
-                                    {(
-                                      [
-                                        ["urgent", t.tasks.bankPriorityUrgent],
-                                        ["medium", t.tasks.bankPriorityMedium],
-                                        ["low", t.tasks.bankPriorityLow],
-                                      ] as const
-                                    ).map(([value, label]) => (
-                                      <button
-                                        key={value}
-                                        type="button"
-                                        onClick={() => {
-                                          if (normalizeBankPriority(activity.priority) === value) return;
-                                          updateActivity(
-                                            activity.id,
-                                            { priority: value },
-                                            t.common.saved,
-                                          );
-                                        }}
-                                        className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${bankPriorityClass(value, normalizeBankPriority(activity.priority) === value)}`}
-                                      >
-                                        {label}
-                                      </button>
-                                    ))}
-                                  </div>
-
+                                <div className="space-y-4">
+                                  <label className="block space-y-1">
+                                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--muted)]">
+                                      {t.tasks.activityObjective}
+                                    </span>
                                   <textarea
                                     aria-label={t.tasks.activityObjective}
                                     defaultValue={str(activity.objective)}
@@ -2550,8 +2527,9 @@ export function TasksBoard() {
                                       }
                                     }}
                                     placeholder={t.tasks.activityObjectivePlaceholder}
-                                    className="w-full resize-y border border-transparent bg-transparent px-1 text-sm text-[color:var(--muted)] outline-none hover:border-[color:var(--line)] focus:border-[color:var(--accent)]"
+                                    className="w-full resize-y border border-[color:var(--line)] bg-[color:var(--mist)]/40 px-3 py-2 text-sm text-[color:var(--ink)] outline-none focus:border-[color:var(--accent)]"
                                   />
+                                  </label>
 
                                   <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                     <label className="min-w-0 space-y-1 text-sm text-[color:var(--muted)]">
