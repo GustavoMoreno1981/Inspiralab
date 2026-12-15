@@ -454,6 +454,58 @@ export async function deleteEmployee(employeeId: string) {
   });
 }
 
+function contactPhotoName(photo: string) {
+  const value = photo.trim();
+  const fromPath = value.startsWith("/uploads/") ? value.slice("/uploads/".length) : "";
+  let name = fromPath;
+  if (!name && value.startsWith("https://")) {
+    try {
+      const marker = "/uploads/";
+      const index = new URL(value).pathname.indexOf(marker);
+      if (index !== -1) name = decodeURIComponent(new URL(value).pathname.slice(index + marker.length));
+    } catch {
+      return "";
+    }
+  }
+  if (!name || name.includes("/") || name.includes("..") || !name.startsWith("friendlink-")) return "";
+  return name;
+}
+
+async function removeContactPhotos(names: string[]) {
+  const unique = [...new Set(names)];
+  if (!unique.length) return;
+  if (await useSupabase()) {
+    try {
+      const supabase = getSupabaseAdmin();
+      await supabase.storage.from("uploads").remove(unique);
+    } catch (error) {
+      console.warn("No se pudieron borrar las fotos de los contactos.", error);
+    }
+  }
+  await Promise.all(
+    unique.map(async (name) => {
+      try {
+        await fs.unlink(path.join(process.cwd(), "public", "uploads", name));
+      } catch {
+        // La foto puede vivir solo en Supabase.
+      }
+    }),
+  );
+}
+
+export async function deleteAllEmployees() {
+  return enqueue(async () => {
+    const data = await load();
+    const photos = data.dependencias.flatMap((dependencia) =>
+      dependencia.employees.map((employee) => contactPhotoName(employee.photo)).filter(Boolean),
+    );
+    for (const dependencia of data.dependencias) dependencia.employees = [];
+    await save(data);
+    await removeContactPhotos(photos);
+    return toDirectory(data);
+  });
+}
+
 export async function updateEmployeePhoto(employeeId: string, photo: string) {
   return updateEmployeeFollowup(employeeId, { photo });
 }

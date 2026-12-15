@@ -336,6 +336,59 @@ function PersonalSection({
 }) {
   const dependencias = directory?.dependencias || [];
   const selected = dependencias.find((item) => item.id === personalId) || dependencias[0];
+  const total = dependencias.reduce((sum, item) => sum + item.employees.length, 0);
+  const [clearOpen, setClearOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [clearError, setClearError] = useState("");
+  const [clearing, setClearing] = useState(false);
+  const toast = useToast();
+  const canClear = confirmText.trim().toLowerCase() === "eliminar";
+
+  useEffect(() => {
+    if (!clearOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape" && !clearing) closeClear();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [clearOpen, clearing]);
+
+  function closeClear() {
+    if (clearing) return;
+    setClearOpen(false);
+    setConfirmText("");
+    setClearError("");
+  }
+
+  async function clearContacts(event: FormEvent) {
+    event.preventDefault();
+    if (!canClear || clearing) return;
+    setClearing(true);
+    setClearError("");
+    try {
+      const response = await fetch("/api/friendlink/employees", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: confirmText.trim() }),
+      });
+      if (!response.ok) {
+        const text = await readError(response);
+        setClearError(text);
+        toast.error(text);
+        return;
+      }
+      setClearOpen(false);
+      setConfirmText("");
+      toast.success("Se eliminaron todos los contactos.");
+      await onChange();
+    } catch (caught) {
+      const text = caught instanceof Error ? caught.message : "No se pudieron eliminar los contactos.";
+      setClearError(text);
+      toast.error(text);
+    } finally {
+      setClearing(false);
+    }
+  }
 
   return (
     <section className="mt-6 scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -346,6 +399,16 @@ function PersonalSection({
       <p className="mt-2 text-sm leading-6 text-neutral-700">
         Elige la dependencia y carga sus empleados, uno a uno o con un archivo.
       </p>
+      {dependencias.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setClearOpen(true)}
+          disabled={total === 0 || clearing}
+          className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-red-300 bg-red-50 px-4 text-sm font-semibold text-red-700 disabled:opacity-50"
+        >
+          Eliminar todos los contactos
+        </button>
+      )}
       {loadError && <p className="mt-3 text-sm">{loadError}</p>}
       {!directory && !loadError && <p className="mt-4 text-sm text-neutral-600">Cargando...</p>}
       {directory && dependencias.length === 0 && (
@@ -387,6 +450,61 @@ function PersonalSection({
       {selected && (
         <div className="mt-6">
           <DependenciaCard dependencia={selected} purpose="people" onChange={onChange} />
+        </div>
+      )}
+      {clearOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+          onClick={closeClear}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-contacts-title"
+            className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={(event) => void clearContacts(event)}
+          >
+            <h2 id="clear-contacts-title" className="font-[family-name:var(--font-display)] text-xl font-bold">
+              Eliminar todos los contactos
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-neutral-700">
+              {total === 1
+                ? "Se borra la persona de todas las dependencias: nombres, fotos, notas, calamidades y saludos."
+                : `Se borran las ${total} personas de todas las dependencias: nombres, fotos, notas, calamidades y saludos.`}{" "}
+              Las dependencias se quedan vacías. No se puede deshacer.
+            </p>
+            <label className="mt-4 block text-sm">
+              <span className="mb-2 block">Escribe eliminar para confirmar.</span>
+              <input
+                value={confirmText}
+                onChange={(event) => setConfirmText(event.target.value)}
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="eliminar"
+                className="w-full rounded-xl border border-slate-200 px-3 py-3 text-base outline-none focus:ring-2 focus:ring-red-400"
+              />
+            </label>
+            {clearError && <p className="mt-3 text-sm text-red-700">{clearError}</p>}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={!canClear || clearing}
+                className="min-h-11 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {clearing ? "Eliminando..." : "Eliminar contactos"}
+              </button>
+              <button
+                type="button"
+                onClick={closeClear}
+                disabled={clearing}
+                className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </section>
