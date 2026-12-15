@@ -4,7 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
-export function FriendlinkShell({ children }: { children: ReactNode }) {
+export function FriendlinkShell({
+  children,
+  submenu,
+}: {
+  children: ReactNode;
+  submenu?: ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const onSettings = pathname.startsWith("/friendlink/configuraciones");
@@ -88,6 +94,13 @@ export function FriendlinkShell({ children }: { children: ReactNode }) {
             </Link>
           </nav>
         </div>
+        {submenu ? (
+          <nav aria-label="Dependencias" className="border-t border-white/10">
+            <div className="mx-auto flex w-full min-w-0 max-w-6xl gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {submenu}
+            </div>
+          </nav>
+        ) : null}
       </header>
 
       <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-5 sm:py-6">{children}</main>

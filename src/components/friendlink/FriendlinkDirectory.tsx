@@ -105,6 +105,7 @@ function ContactRow({
   celebrate,
   onGreet,
   onOpen,
+  onPhoto,
 }: {
   employee: FriendlinkEmployee;
   dependenciaName: string;
@@ -112,6 +113,7 @@ function ContactRow({
   celebrate: boolean;
   onGreet: (kind: "greeted" | "missed") => void;
   onOpen: (kind: "birthday" | "note") => void;
+  onPhoto: () => void;
 }) {
   const today = localDay();
   const fullName = `${employee.firstName} ${employee.lastName}`.trim();
@@ -160,7 +162,18 @@ function ContactRow({
       )}
       <div className={birthdayToday ? "relative rounded-[1.15rem] bg-[#fffaf3] px-4 py-4" : "contents"}>
       <div className="flex min-w-0 items-start gap-3">
-        <PersonPhoto name={fullName} photo={employee.photo} />
+        {employee.photo ? (
+          <button
+            type="button"
+            onClick={onPhoto}
+            aria-label={`Ver foto de ${fullName}`}
+            className="shrink-0 rounded-3xl"
+          >
+            <PersonPhoto name={fullName} photo={employee.photo} />
+          </button>
+        ) : (
+          <PersonPhoto name={fullName} photo="" />
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
             <h3 className="min-w-0 flex-1 truncate text-base font-bold">{fullName}</h3>
@@ -228,7 +241,7 @@ function ContactRow({
 export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirectory }) {
   const toast = useToast();
   const [current, setCurrent] = useState(directory);
-  const [dependenciaId, setDependenciaId] = useState("");
+  const [dependenciaId, setDependenciaId] = useState(directory.dependencias[0]?.id || "");
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState<Focus>("all");
   const [letter, setLetter] = useState("");
@@ -238,6 +251,7 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
   const [greetedHold, setGreetedHold] = useState<string[]>([]);
   const greetTimers = useRef(new Map<string, number>());
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [photoView, setPhotoView] = useState<{ src: string; name: string } | null>(null);
   const [shown, setShown] = useState(BATCH_SIZE);
   const today = localDay();
   const readableQuery = query.trim();
@@ -344,13 +358,15 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
   }, []);
 
   useEffect(() => {
-    if (!panel) return;
+    if (!panel && !photoView) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setPanel(null);
+      if (event.key !== "Escape") return;
+      if (photoView) setPhotoView(null);
+      else setPanel(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [panel]);
+  }, [panel, photoView]);
 
   async function patch(
     employeeId: string,
@@ -403,7 +419,6 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
   }
 
   const selectedDependencia = dependencias.find((item) => item.id === dependenciaId);
-  const picking = dependenciaId === "" && !searching;
   const filters: { id: Focus; label: string }[] = [
     { id: "all", label: `Todos · ${pool.length}` },
     { id: "pending", label: `Sin saludar hoy · ${pendingCount}` },
@@ -412,7 +427,43 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
   ];
 
   return (
-    <FriendlinkShell>
+    <FriendlinkShell
+      submenu={
+        dependencias.length > 0
+          ? dependencias.map((dependencia) => {
+              const pending = dependencia.employees.filter((employee) =>
+                inFocus(employee, "pending", today),
+              ).length;
+              const selected = dependencia.id === dependenciaId;
+              return (
+                <button
+                  key={dependencia.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setQuery("");
+                    setFocus("all");
+                    setLetter("");
+                    setDependenciaId(dependencia.id);
+                  }}
+                  className={`shrink-0 rounded-2xl px-3 py-2 text-left ${
+                    selected ? "bg-white text-slate-950" : "bg-white/10 text-white"
+                  }`}
+                >
+                  <span className="block text-sm leading-tight font-bold whitespace-nowrap">
+                    {dependencia.name}
+                  </span>
+                  <span className={`mt-0.5 block text-xs whitespace-nowrap ${selected ? "text-slate-600" : "text-white/70"}`}>
+                    {contactLabel(dependencia.employees.length)}
+                    {" · "}
+                    {pending === 1 ? "1 sin saludar" : `${pending} sin saludar`}
+                  </span>
+                </button>
+              );
+            })
+          : undefined
+      }
+    >
       {!dependencias.length ? (
         <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="font-[family-name:var(--font-display)] text-xl font-bold">Todavía no hay dependencias</h2>
@@ -428,49 +479,7 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
         </section>
       ) : (
         <>
-      <section>
-        <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold">Dependencias</h2>
-        <p className="mt-1 text-base text-slate-600">Elige una para ver sus contactos.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {dependencias.map((dependencia) => {
-            const pending = dependencia.employees.filter((employee) =>
-              inFocus(employee, "pending", today),
-            ).length;
-            const selected = dependencia.id === dependenciaId;
-            return (
-              <button
-                key={dependencia.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => {
-                  setQuery("");
-                  setFocus("all");
-                  setLetter("");
-                  setDependenciaId(dependencia.id);
-                }}
-                className={`min-h-24 rounded-3xl border p-5 text-left shadow-sm ${
-                  selected
-                    ? "border-[#3a2378] bg-gradient-to-br from-[#1a1440] via-[#24185c] to-[#3a2378] text-white"
-                    : "border-slate-200 bg-white"
-                }`}
-              >
-                <span className="block font-[family-name:var(--font-display)] text-xl leading-tight font-bold break-words">
-                  {dependencia.name}
-                </span>
-                <span className={`mt-2 block text-base ${selected ? "text-white/80" : "text-slate-600"}`}>
-                  {contactLabel(dependencia.employees.length)}
-                </span>
-                <span className="mt-1 block text-base font-semibold">
-                  {pending === 1 ? "1 sin saludar hoy" : `${pending} sin saludar hoy`}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-      {!picking && (
-      <>
-      <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold break-words">
             {selectedDependencia?.name || "Todas las dependencias"}
@@ -594,6 +603,12 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
                       });
                     }}
                     onOpen={(kind) => openPanel(employee, kind)}
+                    onPhoto={() =>
+                      setPhotoView({
+                        src: employee.photo,
+                        name: `${employee.firstName} ${employee.lastName}`.trim(),
+                      })
+                    }
                   />
                 ))}
                 {hasMore && (
@@ -612,7 +627,7 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
           </div>
           <nav
             aria-label="Abecedario"
-            className="sticky top-20 z-10 flex max-h-[calc(100svh-5.5rem)] w-8 shrink-0 flex-col items-center overflow-y-auto rounded-2xl border border-slate-200 bg-white py-1 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="sticky top-36 z-10 flex max-h-[calc(100svh-10rem)] w-8 shrink-0 flex-col items-center overflow-y-auto rounded-2xl border border-slate-200 bg-white py-1 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <button
               type="button"
@@ -651,6 +666,39 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
               );
             })}
           </nav>
+        </div>
+      )}
+
+      {photoView && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+          onClick={() => setPhotoView(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="employee-photo-title"
+            className="flex w-full max-w-3xl flex-col items-center"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img
+              src={photoView.src}
+              alt={photoView.name}
+              className="h-auto max-h-[78svh] w-[min(92vw,40rem)] rounded-3xl object-contain shadow-2xl"
+            />
+            <div className="mt-3 flex w-full items-center justify-between gap-3">
+              <p id="employee-photo-title" className="min-w-0 truncate text-base font-bold text-white">
+                {photoView.name}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPhotoView(null)}
+                className="min-h-11 shrink-0 rounded-full bg-white px-4 text-sm font-semibold text-slate-950"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -713,8 +761,6 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
             </div>
           </div>
         </div>
-      )}
-      </>
       )}
         </>
       )}
