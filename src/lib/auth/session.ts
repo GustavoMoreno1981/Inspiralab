@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 
 export const AUTH_COOKIE = "inspiralab_session";
+export const FRIENDLINK_COOKIE = "friendlink_session";
 
 export type SessionRole = "admin" | "member";
 
@@ -86,4 +87,21 @@ export async function readSessionToken(token: string): Promise<SessionPayload | 
 /** @deprecated Prefer readSessionToken; kept for simple boolean checks. */
 export async function verifySessionToken(token: string) {
   return Boolean(await readSessionToken(token));
+}
+
+export async function createFriendlinkToken() {
+  return new SignJWT({ scope: "friendlink" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("7d")
+    .sign(getSecret());
+}
+
+export async function readFriendlinkToken(token: string) {
+  try {
+    const { payload } = await jwtVerify(token, getSecret());
+    return payload.scope === "friendlink";
+  } catch {
+    return false;
+  }
 }

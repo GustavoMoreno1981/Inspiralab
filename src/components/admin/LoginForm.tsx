@@ -119,14 +119,20 @@ export function LoginForm() {
         </button>
       </form>
 
-      <p className="mt-6 text-center">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/"
           className="inline-flex border border-[color:var(--line)] bg-white px-4 py-2.5 text-xs font-semibold text-[color:var(--ink)] hover:border-[color:var(--accent)] hover:text-[color:var(--accent)]"
         >
           {t.login.viewWebsite}
         </Link>
-      </p>
+        <Link
+          href="/friendlink/login"
+          className="inline-flex bg-black px-4 py-2.5 text-xs font-semibold tracking-wide whitespace-nowrap text-[#d4af37] hover:bg-neutral-900"
+        >
+          FriendLink Techoaerospace
+        </Link>
+      </div>
     </div>
   );
 }

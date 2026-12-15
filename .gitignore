@@ -38,6 +38,7 @@ yarn-error.log*
 /data/tasks.json
 /data/accounting.json
 /data/auth.json
+/data/friendlink.json
 /public/uploads/*
 !/public/uploads/.gitkeep
 
