@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "@/components/admin/AdminToast";
-import { PersonPhoto } from "@/components/friendlink/EmployeeFicha";
+import { formatFriendlinkDate, PersonPhoto } from "@/components/friendlink/EmployeeFicha";
 import { FriendlinkShell } from "@/components/friendlink/FriendlinkShell";
-import { birthdayStatus, localDay, weekGreetingCount } from "@/lib/friendlink/followup";
+import { birthdayStatus, localDay } from "@/lib/friendlink/followup";
 import type { FriendlinkDirectory, FriendlinkEmployee, GreetingMark } from "@/lib/friendlink/types";
 
-type Focus = "all" | "pending" | "birthdayToday" | "birthday" | "calamity";
+type Focus = "all" | "pending" | "birthdayToday" | "birthday";
 
 type Panel =
   | { employeeId: string; kind: "birthday" }
-  | { employeeId: string; kind: "note" | "calamity"; draft: string };
+  | { employeeId: string; kind: "note"; draft: string };
 
 function fold(value: string) {
   return value
@@ -64,18 +64,13 @@ function matchesQuery(employee: FriendlinkEmployee, query: string) {
     .filter((part) => part.length > 0 && !/^(?:19|20)\d{2}$/.test(part) && part !== "ano" && part !== "ingreso" && part !== "ingresaron" && part !== "desde");
   if (words.length === 0) return true;
   const name = fold(`${employee.firstName} ${employee.lastName}`);
-  if (words.every((part) => name.includes(part))) return true;
-  const phone = fold(employee.phone).replace(/\s+/g, "");
-  const email = fold(employee.email);
-  const compact = words.join("");
-  return phone.includes(compact) || email.includes(words.join(" "));
+  return words.every((part) => name.includes(part));
 }
 
 function inFocus(employee: FriendlinkEmployee, focus: Focus, today: string) {
   if (focus === "pending") return (todayGreeting(employee.greetings, today)?.count || 0) === 0;
   if (focus === "birthdayToday") return birthdayStatus(employee.birthday, today).diff === 0;
   if (focus === "birthday") return birthdayStatus(employee.birthday, today).diff <= 30;
-  if (focus === "calamity") return Boolean(employee.calamity.trim());
   return true;
 }
 
@@ -105,7 +100,6 @@ const CONFETTI = [
 
 function ContactRow({
   employee,
-  showDependencia,
   dependenciaName,
   busy,
   celebrate,
@@ -113,30 +107,19 @@ function ContactRow({
   onOpen,
 }: {
   employee: FriendlinkEmployee;
-  showDependencia: boolean;
   dependenciaName: string;
   busy: boolean;
   celebrate: boolean;
   onGreet: (kind: "greeted" | "missed") => void;
-  onOpen: (kind: "birthday" | "note" | "calamity") => void;
+  onOpen: (kind: "birthday" | "note") => void;
 }) {
   const today = localDay();
   const fullName = `${employee.firstName} ${employee.lastName}`.trim();
   const birthday = birthdayStatus(employee.birthday, today);
   const greeting = todayGreeting(employee.greetings, today);
-  const weekCount = weekGreetingCount(employee.greetings, today);
   const greetedToday = (greeting?.count || 0) > 0;
   const missedToday = greeting?.count === 0;
   const marked = greetedToday || celebrate;
-  const todayText = greetedToday
-    ? greeting!.count === 1
-      ? "Hoy lo saludaste 1 vez"
-      : `Hoy lo saludaste ${greeting!.count} veces`
-    : missedToday
-      ? "Hoy marcaste que no lo saludaste"
-      : "Hoy todavía no lo saludas";
-  const weekText = weekCount === 1 ? "1 saludo esta semana" : `${weekCount} saludos esta semana`;
-  const context = [showDependencia ? dependenciaName : "", employee.nationality].filter(Boolean).join(" · ");
   const birthdayToday = birthday.diff === 0;
 
   return (
@@ -187,39 +170,10 @@ function ContactRow({
               </span>
             )}
           </div>
-          {context && <p className="truncate text-base text-slate-600">{context}</p>}
-          <p className="mt-1 text-base font-semibold">{todayText}</p>
-          <p className="text-base text-slate-700">
-            {weekText}
-            <span className="text-slate-400"> · </span>
-            <span
-              className={
-                birthday.diff === 0
-                  ? "rounded-full bg-[#c6f54a] px-2 py-0.5 font-semibold text-slate-950"
-                  : "font-semibold"
-              }
-            >
-              {birthday.short}
-            </span>
-          </p>
-          {(employee.phone || employee.email) && (
-            <p className="mt-1 flex flex-col text-base">
-              {employee.phone && (
-                <a href={`tel:${employee.phone}`} className="underline underline-offset-2">
-                  {employee.phone}
-                </a>
-              )}
-              {employee.email && (
-                <a href={`mailto:${employee.email}`} className="underline underline-offset-2 break-all">
-                  {employee.email}
-                </a>
-              )}
-            </p>
-          )}
-          {employee.calamity.trim() && (
-            <p className="mt-1 truncate text-base font-semibold text-amber-900">{employee.calamity}</p>
-          )}
-          {employee.note.trim() && <p className="mt-1 truncate text-base text-slate-600">{employee.note}</p>}
+          <p className="truncate text-base text-slate-600">{dependenciaName}</p>
+          <p className="truncate text-base text-slate-600">{employee.nationality || "Sin nacionalidad"}</p>
+          <p className="text-base text-slate-700">Empezó {formatFriendlinkDate(employee.startedOn)}</p>
+          <p className="text-base text-slate-700">Cumple {formatFriendlinkDate(employee.birthday)}</p>
         </div>
       </div>
       <div className="mt-3 flex flex-col gap-2 lg:flex-row">
@@ -247,22 +201,13 @@ function ContactRow({
             No lo saludé
           </button>
         </div>
-        <div className="grid flex-1 grid-cols-3 gap-2">
+        <div className="grid flex-1 grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => onOpen("birthday")}
             className="min-h-12 rounded-xl border border-slate-200 bg-white px-2 text-base font-semibold"
           >
             Cumpleaños
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpen("calamity")}
-            className={`min-h-12 rounded-xl px-2 text-base font-semibold ${
-              employee.calamity.trim() ? "bg-amber-100 text-amber-950" : "border border-slate-200 bg-white"
-            }`}
-          >
-            Calamidad
           </button>
           <button
             type="button"
@@ -313,7 +258,6 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
   const pendingCount = pool.filter(({ employee }) => inFocus(employee, "pending", today)).length;
   const birthdayTodayCount = pool.filter(({ employee }) => inFocus(employee, "birthdayToday", today)).length;
   const birthdayCount = pool.filter(({ employee }) => inFocus(employee, "birthday", today)).length;
-  const calamityCount = pool.filter(({ employee }) => inFocus(employee, "calamity", today)).length;
 
   const groups = useMemo(() => {
     const source =
@@ -412,7 +356,6 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
     employeeId: string,
     body: {
       note?: string;
-      calamity?: string;
       greeting?: { day: string; kind: "greeted" | "missed" };
     },
     success: string,
@@ -436,7 +379,7 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
     }
   }
 
-  function openPanel(employee: FriendlinkEmployee, kind: "birthday" | "note" | "calamity") {
+  function openPanel(employee: FriendlinkEmployee, kind: "birthday" | "note") {
     if (kind === "birthday") {
       setPanel({ employeeId: employee.id, kind });
       return;
@@ -444,25 +387,17 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
     setPanel({
       employeeId: employee.id,
       kind,
-      draft: kind === "note" ? employee.note : employee.calamity,
+      draft: employee.note,
     });
   }
 
   async function savePanel() {
     if (!panel || panel.kind === "birthday") return;
     const clearing = !panel.draft.trim();
-    const success =
-      panel.kind === "note"
-        ? clearing
-          ? "Se quitó la nota."
-          : "La nota quedó guardada."
-        : clearing
-          ? "Se quitó la calamidad."
-          : "La calamidad quedó guardada.";
     const ok = await patch(
       panel.employeeId,
-      panel.kind === "note" ? { note: panel.draft } : { calamity: panel.draft },
-      success,
+      { note: panel.draft },
+      clearing ? "Se quitó la nota." : "La nota quedó guardada.",
     );
     if (ok) setPanel(null);
   }
@@ -474,7 +409,6 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
     { id: "pending", label: `Sin saludar hoy · ${pendingCount}` },
     { id: "birthdayToday", label: `Cumplen hoy · ${birthdayTodayCount}` },
     { id: "birthday", label: `Cumplen en un mes · ${birthdayCount}` },
-    { id: "calamity", label: `Con calamidad · ${calamityCount}` },
   ];
 
   return (
@@ -612,7 +546,6 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
                     key={employee.id}
                     employee={employee}
                     dependenciaName={dependenciaName}
-                    showDependencia={dependencias.length > 1 && dependenciaId === "all"}
                     busy={busyId === employee.id}
                     celebrate={celebrateId === employee.id}
                     onGreet={(kind) => {
@@ -737,7 +670,7 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
               {panelEmployee.firstName} {panelEmployee.lastName}
             </p>
             <h2 id="followup-title" className="mt-1 font-[family-name:var(--font-display)] text-xl font-bold">
-              {panel.kind === "birthday" ? "Cumpleaños" : panel.kind === "calamity" ? "Calamidad" : "Nota"}
+              {panel.kind === "birthday" ? "Cumpleaños" : "Nota"}
             </h2>
             {panel.kind === "birthday" ? (
               <p className="mt-3 text-sm leading-6">
@@ -746,9 +679,7 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
             ) : (
               <label className="mt-3 block text-sm">
                 <span className="mb-2 block">
-                  {panel.kind === "calamity"
-                    ? "Escribe lo que está pasando. Si lo dejas vacío, se quita."
-                    : "Escribe una nota para este contacto. Si la dejas vacía, se quita."}
+                  Escribe una nota para este contacto. Si la dejas vacía, se quita.
                 </span>
                 <textarea
                   value={panel.draft}

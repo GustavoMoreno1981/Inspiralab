@@ -18,19 +18,12 @@ const HEADER_ALIASES: Record<string, keyof EmployeeInput> = {
   fecha_de_cumpleanos: "birthday",
   birthday: "birthday",
   fecha_nacimiento: "birthday",
-  telefono: "phone",
-  celular: "phone",
-  phone: "phone",
-  email: "email",
-  correo: "email",
-  correo_electronico: "email",
-  mail: "email",
   nacionalidad: "nationality",
   nationality: "nationality",
 };
 
 export function friendlinkCsvTemplate() {
-  return "nombre,apellido,fecha_inicio,fecha_cumpleanos,telefono,email,nacionalidad\n";
+  return "nombre,apellido,fecha_inicio,fecha_cumpleanos,nacionalidad\n";
 }
 
 export function parseEmployeeCsv(raw: string): {
@@ -54,7 +47,7 @@ export function parseEmployeeCsv(raw: string): {
         {
           row: 1,
           message:
-            "La primera fila debe incluir nombre, apellido, fecha_inicio y fecha_cumpleanos. Teléfono, correo y nacionalidad pueden ir vacíos.",
+            "La primera fila debe incluir nombre, apellido, fecha_inicio y fecha_cumpleanos. Nacionalidad puede ir vacía.",
         },
       ],
     };
@@ -76,8 +69,6 @@ export function parseEmployeeCsv(raw: string): {
 
     const startedOn = parseDate(draft.startedOn || "");
     const birthday = parseDate(draft.birthday || "");
-    const phone = (draft.phone || "").trim();
-    const email = (draft.email || "").trim();
     const nationality = (draft.nationality || "").trim();
     const firstName = (draft.firstName || "").trim();
     const lastName = (draft.lastName || "").trim();
@@ -94,22 +85,11 @@ export function parseEmployeeCsv(raw: string): {
       errors.push({ row, message: "La fecha de cumpleaños no es válida. Usa AAAA-MM-DD o DD/MM/AAAA." });
       return;
     }
-    if (email && !isEmail(email)) {
-      errors.push({ row, message: "El correo no es válido." });
-      return;
-    }
-    if (phone && !isPhone(phone)) {
-      errors.push({ row, message: "El teléfono no es válido." });
-      return;
-    }
-
     employees.push({
       firstName,
       lastName,
       startedOn,
       birthday,
-      phone,
-      email,
       nationality,
     });
   });
@@ -190,13 +170,4 @@ export function parseDate(value: string) {
     return "";
   }
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-
-export function isEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 120;
-}
-
-export function isPhone(value: string) {
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15 && /^[+0-9()\-\s.]+$/.test(value);
 }

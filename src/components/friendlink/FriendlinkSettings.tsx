@@ -12,8 +12,6 @@ type EmployeeDraft = {
   lastName: string;
   startedOn: string;
   birthday: string;
-  phone: string;
-  email: string;
   nationality: string;
 };
 
@@ -22,8 +20,6 @@ const emptyEmployee: EmployeeDraft = {
   lastName: "",
   startedOn: "",
   birthday: "",
-  phone: "",
-  email: "",
   nationality: "",
 };
 
@@ -470,8 +466,8 @@ function PersonalSection({
             </h2>
             <p className="mt-3 text-sm leading-6 text-neutral-700">
               {total === 1
-                ? "Se borra la persona de todas las dependencias: nombres, fotos, notas, calamidades y saludos."
-                : `Se borran las ${total} personas de todas las dependencias: nombres, fotos, notas, calamidades y saludos.`}{" "}
+                ? "Se borra la persona de todas las dependencias: nombres, fotos, notas y saludos."
+                : `Se borran las ${total} personas de todas las dependencias: nombres, fotos, notas y saludos.`}{" "}
               Las dependencias se quedan vacías. No se puede deshacer.
             </p>
             <label className="mt-4 block text-sm">
@@ -773,6 +769,7 @@ function DependenciaCard({
               <EmployeeFicha
                 key={employee.id}
                 employee={employee}
+                dependencia={dependencia.name}
                 actions={
                   <>
                     <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-slate-200 px-3 text-sm font-semibold">
@@ -824,17 +821,6 @@ function DependenciaCard({
                 value={draft.birthday}
                 onChange={(value) => setDraft({ ...draft, birthday: value })}
                 required
-              />
-              <Field
-                label="Teléfono (opcional)"
-                value={draft.phone}
-                onChange={(value) => setDraft({ ...draft, phone: value })}
-              />
-              <Field
-                label="Correo (opcional)"
-                type="email"
-                value={draft.email}
-                onChange={(value) => setDraft({ ...draft, email: value })}
               />
               <Field
                 label="Nacionalidad (opcional)"
@@ -902,9 +888,8 @@ function DependenciaCard({
             </h3>
             <p className="mt-2 text-sm leading-6 text-neutral-700">
               Archivo CSV o TXT. La primera fila lleva nombre, apellido, fecha_inicio y
-              fecha_cumpleanos. Teléfono, correo y nacionalidad pueden ir vacíos. La foto no va en
-              el archivo: se agrega después en cada persona. Las fechas pueden ir como 2024-03-01 o
-              01/03/2024.
+              fecha_cumpleanos. Nacionalidad puede ir vacía. La foto no va en el archivo: se agrega
+              después en cada persona. Las fechas pueden ir como 2024-03-01 o 01/03/2024.
             </p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <button

@@ -1,6 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
-import { isEmail, isPhone, parseDate } from "@/lib/friendlink/csv";
+import { parseDate } from "@/lib/friendlink/csv";
 import { applyGreeting, isTrackableDay } from "@/lib/friendlink/followup";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/admin";
 import type {
@@ -307,8 +307,6 @@ export function validateEmployee(input: EmployeeInput) {
   const lastName = cleanText(input.lastName, 80);
   const startedOn = parseDate(input.startedOn || "");
   const birthday = parseDate(input.birthday || "");
-  const phone = cleanText(input.phone, 20);
-  const email = cleanText(input.email, 120);
   const nationality = cleanText(input.nationality, 60);
   const photo = cleanPhoto(input.photo);
   if (input.photo?.trim() && !photo) return { error: "La foto no es válida." };
@@ -317,11 +315,9 @@ export function validateEmployee(input: EmployeeInput) {
   if (!lastName) return { error: "Escribe el apellido." };
   if (!startedOn) return { error: "Indica la fecha en que inició en la compañía." };
   if (!birthday) return { error: "Indica la fecha de cumpleaños." };
-  if (email && !isEmail(email)) return { error: "El correo no es válido." };
-  if (phone && !isPhone(phone)) return { error: "El teléfono no es válido." };
 
   return {
-    employee: { firstName, lastName, startedOn, birthday, phone, email, nationality, photo },
+    employee: { firstName, lastName, startedOn, birthday, phone: "", email: "", nationality, photo },
   };
 }
 

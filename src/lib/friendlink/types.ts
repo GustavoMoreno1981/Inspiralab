@@ -34,8 +34,6 @@ export type EmployeeInput = {
   lastName: string;
   startedOn: string;
   birthday: string;
-  phone?: string;
-  email?: string;
   nationality?: string;
   photo?: string;
 };

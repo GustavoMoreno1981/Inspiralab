@@ -17,16 +17,16 @@ export function PersonPhoto({
   large?: boolean;
 }) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
-  const size = large ? "h-16 w-16 sm:h-20 sm:w-20" : "h-14 w-14";
+  const size = large ? "h-36 w-36 text-4xl sm:h-44 sm:w-44" : "h-28 w-28 text-2xl";
   if (photo) {
     return (
-      <img src={photo} alt={name} className={`${size} shrink-0 rounded-2xl border border-slate-200 object-cover`} />
+      <img src={photo} alt={name} className={`${size} shrink-0 rounded-3xl border border-slate-200 object-cover`} />
     );
   }
   return (
     <span
       aria-hidden="true"
-      className={`${size} inline-flex shrink-0 items-center justify-center rounded-2xl bg-[#12141c] text-sm font-bold text-white`}
+      className={`${size} inline-flex shrink-0 items-center justify-center rounded-3xl bg-[#12141c] font-bold text-white`}
     >
       {initial}
     </span>
@@ -35,19 +35,20 @@ export function PersonPhoto({
 
 export function EmployeeFicha({
   employee,
+  dependencia,
   actions,
 }: {
   employee: FriendlinkEmployee;
+  dependencia: string;
   actions?: ReactNode;
 }) {
   const fullName = `${employee.firstName} ${employee.lastName}`.trim();
   const facts = [
-    { label: "Inicio en la compañía", value: formatFriendlinkDate(employee.startedOn) },
+    { label: "Compañía", value: dependencia },
+    { label: "Nacionalidad", value: employee.nationality || "Sin nacionalidad" },
+    { label: "Empezó a trabajar", value: formatFriendlinkDate(employee.startedOn) },
     { label: "Cumpleaños", value: formatFriendlinkDate(employee.birthday) },
-    employee.phone ? { label: "Teléfono", value: employee.phone } : null,
-    employee.email ? { label: "Correo", value: employee.email } : null,
-    employee.nationality ? { label: "Nacionalidad", value: employee.nationality } : null,
-  ].filter((fact): fact is { label: string; value: string } => Boolean(fact));
+  ];
 
   return (
     <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
