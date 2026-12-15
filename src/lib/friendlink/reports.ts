@@ -87,7 +87,8 @@ export function buildFriendlinkReport(directory: FriendlinkDirectory, today = bo
     .filter(({ employee }) => employee.birthday.slice(5, 7) === monthNumber)
     .map(({ employee, dependencia }) => {
       const day = `${today.slice(0, 4)}-${employee.birthday.slice(5, 10)}`;
-      const timing = day === today ? "hoy" : day < today ? "pasado" : "proximo";
+      const timing: BirthdayReport["timing"] =
+        day === today ? "hoy" : day < today ? "pasado" : "proximo";
       const mark = markOn(employee.greetings, day);
       return {
         id: employee.id,
