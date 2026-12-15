@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "@/components/admin/AdminToast";
 import { formatFriendlinkDate, PersonPhoto } from "@/components/friendlink/EmployeeFicha";
+import { EmployeePhotoModal } from "@/components/friendlink/EmployeePhotoModal";
 import { FriendlinkShell } from "@/components/friendlink/FriendlinkShell";
 import { birthdayStatus, localDay } from "@/lib/friendlink/followup";
 import type { FriendlinkDirectory, FriendlinkEmployee, GreetingMark } from "@/lib/friendlink/types";
@@ -358,11 +359,10 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
   }, []);
 
   useEffect(() => {
-    if (!panel && !photoView) return;
+    if (!panel || photoView) return;
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      if (photoView) setPhotoView(null);
-      else setPanel(null);
+      setPanel(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -669,38 +669,7 @@ export function FriendlinkDirectory({ directory }: { directory: FriendlinkDirect
         </div>
       )}
 
-      {photoView && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
-          onClick={() => setPhotoView(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="employee-photo-title"
-            className="flex w-full max-w-3xl flex-col items-center"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <img
-              src={photoView.src}
-              alt={photoView.name}
-              className="h-auto max-h-[78svh] w-[min(92vw,40rem)] rounded-3xl object-contain shadow-2xl"
-            />
-            <div className="mt-3 flex w-full items-center justify-between gap-3">
-              <p id="employee-photo-title" className="min-w-0 truncate text-base font-bold text-white">
-                {photoView.name}
-              </p>
-              <button
-                type="button"
-                onClick={() => setPhotoView(null)}
-                className="min-h-11 shrink-0 rounded-full bg-white px-4 text-sm font-semibold text-slate-950"
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <EmployeePhotoModal photo={photoView} onClose={() => setPhotoView(null)} />
 
       {panel && panelEmployee && (
         <div
